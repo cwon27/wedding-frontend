@@ -1,4 +1,4 @@
-/** 캐릭터 생성 진행 상태 (백엔드 대기열 상태와 같음) */
+/** 캐릭터 생성 진행 상태 (백엔드 CharacterStatus 와 같음) */
 export type CharacterStatus =
   | 'pending_candidates' // 후보 4개 생성 대기/진행 중
   | 'choosing' //           후보 중 선택 대기
@@ -13,6 +13,7 @@ export interface SpriteSheet {
   rows: number //    방향 수 (3: 앞, 옆, 뒤)
 }
 
+/** 하객 화면에 보이는 캐릭터 */
 export interface Character {
   id: string
   name: string
@@ -20,11 +21,30 @@ export interface Character {
   status: CharacterStatus
   imageUrl: string | null // 정지 이미지 (선택한 후보)
   sprite: SpriteSheet | null
+  hidden: boolean // 관리자가 숨김 처리
   createdAt: string
 }
 
 /** 바뀐 캐릭터만 받아오는 폴링 응답 */
 export interface CharacterSyncResponse {
   characters: Character[]
-  syncCursor: string // 다음 요청에 since 로 넘김
+  syncCursor: string | null // 다음 요청에 since 로 넘김
+}
+
+export interface Candidate {
+  id: number
+  url: string
+}
+
+/** 캐릭터 만들기 화면용: 이 기기에서 만든 내 캐릭터 */
+export interface MyCharacter {
+  id: string
+  name: string
+  dialogue: string
+  status: CharacterStatus
+  candidates: Candidate[] // 선택 중일 때만 4개
+  regenerationsLeft: number
+  queuePosition: number | null // 대기 n번째, 생성 중이면 0
+  imageUrl: string | null
+  sprite: SpriteSheet | null
 }

@@ -7,6 +7,8 @@ export interface Background {
   container: Container
   /** 화면 기준 배경 전체 높이 */
   height: number
+  /** 배경 원본 좌표 기준 전체 높이 (캐릭터 이동 범위 계산용) */
+  sourceHeight: number
   /** 화면 폭이 바뀌거나 하객 수가 늘었을 때 다시 배치 */
   layout(screenWidth: number, repeats: number): void
 }
@@ -25,6 +27,7 @@ export async function createBackground(): Promise<Background> {
   const background: Background = {
     container,
     height: 0,
+    sourceHeight: 0,
     layout(screenWidth, repeats) {
       const scale = screenWidth / BACKGROUND_SOURCE_WIDTH
       container.removeChildren().forEach((child) => child.destroy())
@@ -38,6 +41,7 @@ export async function createBackground(): Promise<Background> {
         y += texture.height * scale
       }
       background.height = y
+      background.sourceHeight = y / scale
     },
   }
   return background

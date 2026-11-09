@@ -1,30 +1,65 @@
-import type { CharacterSyncResponse } from './types'
+import type { CharacterSyncResponse, MyCharacter } from './types'
 
+/** 백엔드 오류. code 로 분기하고 message 는 화면에 그대로 보여줘도 된다 */
 export class ApiError extends Error {
   readonly status: number
+  readonly code: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, code: string, message: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
 /**
  * 백엔드 API 클라이언트.
  * 기기 ID 쿠키가 함께 전송되도록 credentials: 'include' 를 쓴다.
+ * baseUrl 이 '' 이면 같은 주소로 요청한다 (개발 서버 프록시, 배포 시 CloudFront 경로 연결).
  */
-export function createApiClient(baseUrl: string) {
+export function createApiClient(baseUrl = '') {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init })
-    if (!res.ok) throw new ApiError(res.status, await res.text())
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? '잠시 후 다시 시도해 주세요.')
+    }
     return res.json() as Promise<T>
   }
 
+  const postJson = <T>(path: string, body?: unknown) =>
+    request<T>(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
   return {
     /** since 를 넘기면 그 이후 바뀐 캐릭터만 받는다 */
-    getCharacters(since?: string) {
+    getCharacters(since?: string | null) {
       const query = since ? `?since=${encodeURIComponent(since)}` : ''
       return request<CharacterSyncResponse>(`/api/characters${query}`)
+    },
+
+    createCharacter(input: { name: string; dialogue: string; photo: Blob }) {
+      const form = new FormData()
+      form.append('name', input.name)
+      form.append('dialogue', input.dialogue)
+      form.append('photo', input.photo, 'photo.jpg')
+      return request<MyCharacter>('/api/characters', { method: 'POST', body: form })
+    },
+
+    /** 이 기기에서 만든 캐릭터. 없으면 ApiError(code: NO_CHARACTER) */
+    getMyCharacter() {
+      return request<MyCharacter>('/api/characters/me')
+    },
+
+    regenerate() {
+      return postJson<MyCharacter>('/api/characters/me/regenerate')
+    },
+
+    choose(candidateId: number) {
+      return postJson<MyCharacter>('/api/characters/me/choose', { candidateId })
     },
   }
 }
