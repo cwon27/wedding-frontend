@@ -1,0 +1,21 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #141210;
+  overscroll-behavior: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  /* 휴대폰 화면 폭에 맞춘 세로형 무대. PC 에서는 가운데에 폰 크기로 보인다 */
+  max-width: 480px;
+  margin: 0 auto;
+  touch-action: none;
+}
+
+#app canvas {
+  display: block;
+}

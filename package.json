@@ -1,0 +1,16 @@
+{
+  "name": "wedding-frontend",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:guest": "npm run dev -w guest-web",
+    "dev:admin": "npm run dev -w admin-web",
+    "build": "npm run build -w guest-web && npm run build -w admin-web"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
