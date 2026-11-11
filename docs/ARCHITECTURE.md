@@ -1,0 +1,269 @@
+# 픽셀 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
+
+> 전체 구조와 백엔드 설명은 `wedding-backend` 레포의 `docs/ARCHITECTURE.md` 에 있다.
+> 이 문서는 2026-11-11 기준 develop 브랜치의 코드를 설명한다. 구조가 바뀌면 함께 고친다.
+
+## 목차
+
+0. [큰 그림](#0-큰-그림)
+1. [레포 구조](#1-레포-구조)
+2. [공유 패키지 @wedding/api](#2-공유-패키지-weddingapi)
+3. [하객 화면 guest-web](#3-하객-화면-guest-web)
+4. [관리자 화면 admin-web](#4-관리자-화면-admin-web)
+5. [배경 이미지 스크립트](#5-배경-이미지-스크립트-toolsbackground)
+6. [캐릭터 하나가 정원에 나타나기까지](#6-캐릭터-하나가-정원에-나타나기까지)
+7. [현재 상태](#7-현재-상태)
+8. [실행 방법](#8-실행-방법)
+9. [공부 순서와 확인 질문](#9-공부-순서와-확인-질문)
+
+---
+
+## 0. 큰 그림
+
+하객은 청첩장 링크로 식장 배경과 다른 하객들의 픽셀 캐릭터를 보고, 사진을 올려 자기 캐릭터를 만든다.
+캐릭터는 백엔드가 AI 로 만들고(수십 초), 프론트는 그동안 주기적으로 상태를 확인한다.
+
+```
+guest-web (하객 화면) ── /api ──▶ Spring Boot 백엔드 ──▶ DB, AI(Gemini, PixelLab 예정), 이미지 저장소
+admin-web (관리자)    ── /api ──▶
+```
+
+캐릭터 상태는 백엔드와 같은 기준을 쓴다.
+
+```
+pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
+        ▲                 │
+        └─(다시 만들기 1회)─┘          (실패 시 failed)
+```
+
+---
+
+## 1. 레포 구조
+
+```
+wedding-frontend/
+├─ apps/
+│  ├─ guest-web/           하객 화면 — TypeScript + Vite + PixiJS v8
+│  │  ├─ src/
+│  │  │  ├─ main.ts         전체 조립 (캔버스, 배경, 캐릭터, 폴링, 버튼)
+│  │  │  ├─ config.ts       화면 상수 (걷는 속도, 폴링 간격 등)
+│  │  │  ├─ scene/          PixiJS 로 그리는 것 (배경, 스크롤, 캐릭터)
+│  │  │  ├─ ui/             HTML 로 그리는 것 (캐릭터 만들기 창, 사진 축소)
+│  │  │  └─ assets/backgrounds/   식장 배경 webp
+│  │  └─ vite.config.ts     개발 서버 프록시
+│  └─ admin-web/            관리자 화면 — React + Vite (틀만)
+├─ packages/api/            두 화면이 같이 쓰는 API 타입과 호출 코드
+├─ tools/background/        배경 이미지 가공 스크립트 (Python)
+├─ docs/                    이 문서
+└─ package.json             npm workspaces 로 위 폴더를 묶음
+```
+
+**npm workspaces**: 루트 `package.json` 의 `"workspaces": ["apps/*", "packages/*"]` 가 폴더들을 하나로 묶는다.
+루트에서 `npm install` 한 번이면 되고, 앱들이 `packages/api` 를 일반 라이브러리처럼 import 한다.
+
+---
+
+## 2. 공유 패키지 @wedding/api
+
+- `types.ts`: 백엔드 응답 모양을 TypeScript 타입으로 정의 (`Character`, `MyCharacter`, `CharacterStatus` …).
+  백엔드의 응답 record 와 모양이 같아야 한다.
+- `client.ts`: API 호출 함수와 오류 타입.
+
+```ts
+const res = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init })
+if (!res.ok) {
+  const body = await res.json().catch(() => null)
+  throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? '잠시 후 다시 시도해 주세요.')
+}
+```
+
+- `credentials: 'include'`: 기기 ID 쿠키를 같이 보낸다. 없으면 서버가 매번 새 기기로 본다.
+- 백엔드 오류는 `{ code, message }` 형식이라, 화면은 `code` 로 분기하고 `message` 를 그대로 보여 준다.
+
+---
+
+## 3. 하객 화면 guest-web
+
+### PixiJS 기초
+
+| 개념 | 설명 | 이 프로젝트에서 |
+|---|---|---|
+| `Application` | 캔버스와 그리기 엔진 | `main.ts` 에서 하나 |
+| `Container` | 그림 묶음. 묶음을 옮기면 안의 것이 같이 움직임 | `world` (배경 + 캐릭터, 스크롤 대상) |
+| `Sprite` | 이미지 한 장 | 배경 조각 |
+| `AnimatedSprite` | 여러 프레임을 순서대로 재생 | 걷는 캐릭터 |
+| `ticker` | 매 프레임(초당 약 60번) 실행되는 함수 | 캐릭터 이동 |
+
+일반 HTML(div 수백 개) 대신 PixiJS 를 쓰는 이유: 캐릭터 수백 명이 동시에 걷고 프레임이 바뀌어도
+그래픽카드(WebGL)로 그려서 휴대폰에서도 부드럽다.
+
+### main.ts: 전체 조립
+
+```ts
+const app = new Application(); await app.init({ resizeTo: root, ... })   // 캔버스
+const world = new Container()                                            // 스크롤로 같이 움직일 묶음
+world.addChild(background.container, guests.view)                        // 배경 위에 캐릭터
+app.ticker.add((ticker) => guests.tick(ticker.deltaMS, ...))             // 매 프레임 캐릭터 이동
+await sync(); window.setInterval(sync, SYNC_INTERVAL_MS)                 // 10초마다 새 하객 확인
+```
+
+화면은 두 층이다. 배경과 캐릭터는 PixiJS 캔버스, 버튼과 만들기 창은 캔버스 위의 HTML. 입력창과 버튼은 HTML 이 다루기 쉽다.
+
+**since 커서 폴링**: 처음엔 전체 목록을 받고, 응답의 `syncCursor` 를 다음 요청의 `since` 로 보내 바뀐 캐릭터만 받는다.
+
+### scene/background.ts: 배경
+
+상단 1장 + 반복 타일 n장을 세로로 이어 붙인다. 원본 폭이 1024px 이라 `scale = 화면폭 / 1024` 로 줄여 그린다.
+하객이 늘면(60명당 1장) 타일을 더 붙여 정원이 길어진다.
+식전 모드(한 장짜리 고정 배경)는 같은 `Background` 를 반환하는 함수를 하나 더 만들면 된다.
+
+### scene/scroll.ts: 스크롤
+
+드래그와 휠로 `world.y` 를 바꾸고, 배경 위나 아래를 넘지 않게 범위를 제한한다(clamp).
+캔버스 안의 그림을 움직여야 해서 브라우저 기본 스크롤 대신 직접 구현했다.
+
+### scene/guest.ts, scene/guests.ts: 캐릭터
+
+**스프라이트시트 자르기**: 4열(걷기 프레임) x 3행(앞/옆/뒤) 시트를 12 프레임으로 자른다.
+
+```ts
+new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })
+```
+
+이미지를 실제로 나누지 않고 "같은 이미지의 이 사각형만 써라" 라고 지정해 메모리를 아낀다.
+`scaleMode = 'nearest'` 로 64px 도트를 키워도 흐려지지 않게 한다.
+
+**걷기 (매 프레임)**
+
+```
+목적지가 없으면: 잠깐 쉬었다가 걸을 수 있는 영역 안에서 랜덤 목적지 선택
+x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조금 이동
+가로 이동이 크면 옆모습, 아래로 가면 앞모습, 위로 가면 뒷모습
+왼쪽으로 가면 옆모습을 좌우 반전 (scale.x 를 음수로)
+```
+
+- 경과 시간(`deltaMS`)을 곱해서, 폰 성능(초당 프레임 수)과 상관없이 같은 속도로 걷는다.
+- 위치를 배경 원본 좌표로 저장하고 그릴 때만 배율을 곱한다. 화면 크기가 바뀌어도 배경의 같은 자리에 있다.
+- `zIndex = y`: 아래쪽 캐릭터가 위쪽 캐릭터를 가려 앞뒤 원근감이 생긴다.
+- `anchor.set(0.5, 1)`: 발 위치가 기준점. 그래서 백엔드 후처리가 캐릭터를 64px 캔버스 바닥에 붙인다.
+
+**말풍선**: 10~30초마다 저절로, 또는 캐릭터를 탭하면 메시지가 뜬다.
+크기 관련 값(글자 크기 등)은 화면 크기가 바뀔 때만 다시 계산해 글자를 매 프레임 다시 그리지 않는다.
+
+**GuestLayer.apply()**: 서버에서 받은 캐릭터가 `complete` 이고 숨김이 아니면 추가, 아니면 제거한다.
+그래서 생성 중인 캐릭터는 정원에 나오지 않는다.
+
+### ui/createCharacter.ts: 캐릭터 만들기 창
+
+서버의 내 캐릭터 상태를 보고 화면을 고른다.
+
+```ts
+function show(me: MyCharacter) {
+  switch (me.status) {
+    case 'pending_candidates': renderWaiting('픽셀 옷 입는 중...'); break   // 2초 뒤 다시 확인
+    case 'choosing':           renderChoose(me); break                    // 후보 4개 + 다시 만들기
+    case 'pending_sprite':     renderWaiting('걷는 연습 중...'); break
+    case 'complete':           renderDone(me); onComplete(me); break       // 정원에 바로 띄우기
+    case 'failed':             ...
+  }
+}
+```
+
+화면이 "몇 단계인지" 를 따로 기억하지 않고 항상 서버 상태로 다시 결정한다.
+그래서 창을 닫았다 열거나 새로고침해도 정확히 이어서 진행된다.
+
+### ui/photo.ts: 업로드 전 사진 축소
+
+폰 사진(5~10MB)을 1024px JPEG 로 줄여 보낸다. 전송이 빨라지고 AI 비용도 줄어든다.
+`imageOrientation: 'from-image'` 로 세로로 찍은 사진이 눕지 않게 회전 정보를 반영한다.
+
+### vite.config.ts: 개발 서버 프록시
+
+```ts
+proxy: { '/api': 'http://localhost:8080', '/files': 'http://localhost:8080' }
+```
+
+개발 중 프론트는 5173, 백엔드는 8080 포트다. 주소가 다르면 쿠키와 CORS 가 복잡해진다.
+Vite 가 `/api` 요청을 백엔드로 대신 전달하면 브라우저는 같은 주소(5173)와만 통신하는 것으로 보여 쿠키 문제가 없다.
+
+---
+
+## 4. 관리자 화면 admin-web
+
+React 로 메뉴 3개(부부 설정, 방명록 관리, 사진 업로드) 틀만 있다. 기능은 아직 없다.
+
+---
+
+## 5. 배경 이미지 스크립트 tools/background
+
+ChatGPT 로 만든 식장 그림 2장(상단, 중간)을 가공한다.
+
+- 중간 그림에서 위아래가 가장 비슷한 두 줄을 찾아 반복 타일로 잘라내고, 경계 64px 을 섞어 이음새를 없앤다.
+- 상단 그림은 원근 때문에 아래로 갈수록 꽃길이 넓어져서, 꽃길 폭이 타일과 비슷한 지점(y=708)에서 잘라 잇는다.
+- 결과를 webp 로 바꿔 `apps/guest-web/src/assets/backgrounds/` 에 넣는다 (PNG 2.4MB → webp 350KB).
+
+식장 배경처럼 바뀌지 않는 이미지는 프로젝트에 포함하고, 하객이 만든 이미지만 백엔드를 통해 저장소에 올린다.
+
+```bash
+python tools/background/make_background.py
+```
+
+---
+
+## 6. 캐릭터 하나가 정원에 나타나기까지
+
+| # | 어디서 | 무슨 일이 |
+|---|---|---|
+| 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
+| 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 입력 화면 |
+| 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
+| 4 | 만들기 창 | "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` |
+| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` 또는 `regenerate()` |
+| 6 | 만들기 창 | "걷는 연습 중..." → `complete` → "입장했어요!" |
+| 7 | `main.ts` | `onComplete` 에서 `sync()` → `GuestLayer` 가 시트를 잘라 걷기 시작 + 말풍선 |
+| 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |
+
+백엔드 쪽에서 같은 흐름은 `wedding-backend/docs/ARCHITECTURE.md` 11장에 있다.
+
+---
+
+## 7. 현재 상태
+
+| 항목 | 상태 |
+|---|---|
+| 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
+| 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
+| 내 캐릭터 드래그 이동 | 미착수 |
+| 관리자 화면 | 틀만 |
+| 픽셀 폰트, 방명록 목록, 웨딩 갤러리, 식전 모드 | 미착수 |
+
+---
+
+## 8. 실행 방법
+
+Node 22.12 이상이 필요하다 (`.nvmrc`: 24.12.0). 이 PC 기본은 Node 14 라 버전을 바꿔서 실행한다.
+
+```bash
+nvm use 24.12.0
+npm install
+npm run dev:guest   # http://localhost:5173 (백엔드가 8080 에 떠 있어야 함)
+npm run dev:admin   # http://localhost:5174
+```
+
+브라우저 개발자 도구의 휴대폰 화면 모드로 보는 것을 추천한다.
+
+---
+
+## 9. 공부 순서와 확인 질문
+
+1. `packages/api/src/types.ts` — 화면이 다루는 데이터 모양
+2. `apps/guest-web/src/main.ts` — 전체 조립과 폴링
+3. `ui/createCharacter.ts` — 서버 상태로 화면을 고르는 방식
+4. `scene/guest.ts` — 게임 루프와 애니메이션
+
+스스로 답해 보기:
+
+- 걷는 속도에 `deltaMS` 를 곱하지 않으면 어떤 폰에서 어떻게 달라지는가?
+- 만들기 창을 닫았다가 다시 열면 어떻게 이전 단계로 돌아오는가?
+- `credentials: 'include'` 를 빼면 어떤 일이 생기는가?
+- 개발 서버 프록시가 없으면 쿠키는 왜 문제가 되는가?
