@@ -276,9 +276,11 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 ### 배포 (Vercel)
 
 - GitHub 의 main 브랜치에 push 하면 Vercel 이 자동으로 빌드·배포한다. 빌드 방법은 루트의 `vercel.json`.
-- Vite 는 결과물을 `apps/guest-web/dist` 에 만드는데, Vercel 프로젝트 설정의 기본 Output Directory 는 레포 최상위의 `dist` 다.
-  첫 배포가 이 차이로 실패해서, 빌드 명령에서 결과물을 최상위 `dist` 로도 복사한다.
-  그래서 Vercel 화면의 Root Directory / Output Directory 설정이 어떻게 되어 있든 결과물을 찾는다.
+- Vercel 은 Root Directory 설정 위치에서 명령을 실행하고, 그 위치 기준 `dist` 에서 결과물을 찾는다.
+  Vite 는 항상 `apps/guest-web/dist` 에 만들므로, 빌드 명령이 두 경우를 모두 처리한다.
+  - Root Directory = 레포 최상위: `apps/guest-web/dist` 가 보이므로 최상위 `dist` 로 복사한다.
+  - Root Directory = `apps/guest-web`: 실행 위치 바로 아래 `./dist` 에 이미 있으므로 복사하지 않는다.
+  (지금 Vercel 프로젝트는 `apps/guest-web` 으로 설정되어 있다. 처음엔 최상위 기준으로만 짜서 배포가 두 번 실패했다.)
 - 환경변수 `VITE_COMING_SOON=true` 면 안내 페이지, 없으면 실제 방명록.
 - 도메인: `wedding.cwon.dev` (Cloudflare DNS 에서 CNAME 으로 Vercel 에 연결, 프록시는 끔).
 - 백엔드를 배포하면 `vercel.json` 의 rewrites 로 `/api`, `/files` 를 백엔드로 넘길 예정이다
