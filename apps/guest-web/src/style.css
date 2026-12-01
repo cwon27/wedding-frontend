@@ -236,3 +236,61 @@ body {
     animation-duration: 3s;
   }
 }
+
+/* "곧 열려요" 페이지 (VITE_COMING_SOON=true) */
+#app.coming-soon {
+  display: grid;
+  place-items: end center;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow-y: auto;
+  touch-action: auto;
+  /* 상단 그림 + 그 아래로 꽃길 반복 타일 (실제 방명록 정원과 같은 모습). 시작 높이는 comingSoon.ts 가 계산 */
+  background:
+    var(--coming-soon-top) top center / 100% auto no-repeat,
+    var(--coming-soon-repeat) center var(--coming-soon-top-height) / 100% auto repeat-y,
+    #141210;
+}
+
+.coming-soon__card {
+  box-sizing: border-box; /* 안쪽 여백까지 포함해 100% (없으면 화면 밖으로 삐져나간다) */
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 22px;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: rgb(28 26 31 / 0.92);
+  color: var(--text);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.coming-soon__date {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.coming-soon__names {
+  margin: 0 0 18px;
+  font-size: 26px;
+}
+
+.coming-soon__names span {
+  color: #e7869f;
+}
+
+.coming-soon__title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.coming-soon__desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}

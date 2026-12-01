@@ -1,91 +1,13 @@
 import './style.css'
-import { Application, Container } from 'pixi.js'
-import { createApiClient } from '@wedding/api'
-import {
-  BACKGROUND_SOURCE_WIDTH,
-  CHARACTER_SIZE_RATIO,
-  GUESTS_PER_REPEAT,
-  MIN_BACKGROUND_REPEATS,
-  SYNC_INTERVAL_MS,
-  WALK_AREA,
-} from './config'
-import { createBackground } from './scene/background'
-import { GuestLayer } from './scene/guests'
-import type { WalkArea } from './scene/guest'
-import { enableVerticalScroll } from './scene/scroll'
-import { createCharacterDialog } from './ui/createCharacter'
 
-const api = createApiClient(import.meta.env.VITE_API_BASE_URL ?? '')
-
-async function main() {
-  const root = document.querySelector<HTMLDivElement>('#app')!
-
-  const app = new Application()
-  await app.init({
-    resizeTo: root,
-    background: '#141210',
-    resolution: window.devicePixelRatio,
-    autoDensity: true,
-  })
-  root.appendChild(app.canvas)
-
-  // world: 스크롤로 함께 움직이는 것들 (배경, 캐릭터). UI 는 world 밖(HTML)에 둔다
-  const world = new Container()
-  app.stage.addChild(world)
-
-  const background = await createBackground()
-  const guests = new GuestLayer()
-  world.addChild(background.container, guests.view)
-
-  // 화면 px / 배경 원본 px
-  const scale = () => app.screen.width / BACKGROUND_SOURCE_WIDTH
-  const walkArea = (): WalkArea => ({
-    left: WALK_AREA.left,
-    right: WALK_AREA.right,
-    top: WALK_AREA.top,
-    bottom: background.sourceHeight - WALK_AREA.bottomMargin,
-  })
-
-  // 하객 수에 맞춰 반복 타일 수를 늘린다
-  const repeats = () => Math.max(MIN_BACKGROUND_REPEATS, Math.ceil(guests.count / GUESTS_PER_REPEAT))
-  let laidOutRepeats = 0
-  const scroll = enableVerticalScroll(app, world, () => background.height)
-  const relayout = () => {
-    laidOutRepeats = repeats()
-    background.layout(app.screen.width, laidOutRepeats)
-    scroll.refresh()
-  }
-  relayout()
-  app.renderer.on('resize', relayout)
-
-  app.ticker.add((ticker) => {
-    guests.tick(ticker.deltaMS, walkArea(), scale(), app.screen.width * CHARACTER_SIZE_RATIO)
-  })
-
-  // 새 하객 확인: 처음엔 전체, 이후엔 바뀐 캐릭터만
-  let cursor: string | null = null
-  const sync = async () => {
-    try {
-      const res = await api.getCharacters(cursor)
-      cursor = res.syncCursor ?? cursor
-      await guests.apply(res.characters, walkArea())
-      if (repeats() !== laidOutRepeats) relayout()
-    } catch (e) {
-      console.warn('하객 목록을 불러오지 못했어요', e)
-    }
-  }
-  await sync()
-  window.setInterval(sync, SYNC_INTERVAL_MS)
-
-  const dialog = createCharacterDialog(api, async (me) => {
-    await sync() // 방금 완성된 내 캐릭터를 바로 띄운다
-    guests.say(me.id)
-  })
-  const fab = document.createElement('button')
-  fab.className = 'fab'
-  fab.textContent = '캐릭터 만들기'
-  fab.addEventListener('click', () => dialog.open())
-  root.append(fab)
+/**
+ * 시작점. VITE_COMING_SOON=true 면 "곧 열려요" 페이지, 아니면 실제 방명록을 띄운다.
+ * 청첩장 QR 은 지금부터 이 주소를 가리키고, 방명록이 준비되면 Vercel 환경변수만 바꿔 다시 배포한다.
+ *
+ * 동적 import 라서 "곧 열려요" 모드에서는 PixiJS 같은 무거운 코드를 내려받지 않는다.
+ */
+if (import.meta.env.VITE_COMING_SOON === 'true') {
+  import('./comingSoon').then((m) => m.showComingSoon())
+} else {
+  import('./app').then((m) => m.startApp())
 }
-
-main()
