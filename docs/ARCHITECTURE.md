@@ -107,7 +107,7 @@ if (import.meta.env.VITE_COMING_SOON === 'true') {
 }
 ```
 
-청첩장 QR 은 방명록이 완성되기 전부터 `https://moonchae.cwon.dev` 를 가리킨다.
+청첩장 QR 은 방명록이 완성되기 전부터 `https://wedding.cwon.dev` 를 가리킨다.
 그동안은 Vercel 환경변수 `VITE_COMING_SOON=true` 로 안내 페이지(`comingSoon.ts`)를 보여 주고,
 방명록이 준비되면 환경변수만 지우고 다시 배포한다. 주소와 QR 은 바뀌지 않는다.
 
@@ -276,8 +276,11 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 ### 배포 (Vercel)
 
 - GitHub 의 main 브랜치에 push 하면 Vercel 이 자동으로 빌드·배포한다. 빌드 방법은 루트의 `vercel.json`.
+- Vite 는 결과물을 `apps/guest-web/dist` 에 만드는데, Vercel 프로젝트 설정의 기본 Output Directory 는 레포 최상위의 `dist` 다.
+  첫 배포가 이 차이로 실패해서, 빌드 명령에서 결과물을 최상위 `dist` 로도 복사한다.
+  그래서 Vercel 화면의 Root Directory / Output Directory 설정이 어떻게 되어 있든 결과물을 찾는다.
 - 환경변수 `VITE_COMING_SOON=true` 면 안내 페이지, 없으면 실제 방명록.
-- 도메인: `moonchae.cwon.dev` (Cloudflare DNS 에서 CNAME 으로 Vercel 에 연결, 프록시는 끔).
+- 도메인: `wedding.cwon.dev` (Cloudflare DNS 에서 CNAME 으로 Vercel 에 연결, 프록시는 끔).
 - 백엔드를 배포하면 `vercel.json` 의 rewrites 로 `/api`, `/files` 를 백엔드로 넘길 예정이다
   (브라우저 입장에서 같은 주소라 기기 쿠키가 막히지 않는다).
 
