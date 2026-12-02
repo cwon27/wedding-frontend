@@ -75,3 +75,135 @@ main p {
     border-bottom: 1px solid var(--border);
   }
 }
+
+/* 로그인 */
+.login {
+  display: grid;
+  gap: 12px;
+  max-width: 320px;
+  margin: 15vh auto;
+  padding: 24px;
+}
+
+.login input,
+.form input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.sidebar .logout {
+  margin-top: auto;
+  opacity: 0.7;
+}
+
+/* 현황 */
+.card {
+  max-width: 420px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+}
+
+.card .label {
+  margin: 0;
+  color: #777;
+}
+
+.card .big {
+  margin: 4px 0 10px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.bar {
+  height: 10px;
+  border-radius: 5px;
+  background: #eee;
+  overflow: hidden;
+}
+
+.bar div {
+  height: 100%;
+  background: #f2c14e;
+}
+
+.hint {
+  color: #777;
+  font-size: 14px;
+}
+
+.error {
+  color: #c62828;
+}
+
+/* 예식 정보 */
+.form {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.form label {
+  display: grid;
+  gap: 4px;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.account-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.4fr auto;
+  gap: 6px;
+}
+
+.primary {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #f2c14e;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 웨딩 갤러리 */
+.upload {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #f2c14e;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.upload input {
+  display: none;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.photos figure {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
