@@ -43,8 +43,16 @@ export interface MyCharacter {
   dialogue: string
   status: CharacterStatus
   candidates: Candidate[] // 선택 중일 때만 4개
-  regenerationsLeft: number
   queuePosition: number | null // 대기 n번째, 생성 중이면 0
   imageUrl: string | null
   sprite: SpriteSheet | null
+}
+
+/** 사진 없이 고르는 기본 캐릭터 */
+export type PresetId = 'female' | 'male'
+
+export interface Preset {
+  id: PresetId
+  label: string // 여자, 남자
+  imageUrl: string
 }

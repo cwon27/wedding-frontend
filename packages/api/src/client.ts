@@ -1,4 +1,4 @@
-import type { CharacterSyncResponse, MyCharacter } from './types'
+import type { CharacterSyncResponse, MyCharacter, Preset, PresetId } from './types'
 
 /** 백엔드 오류. code 로 분기하고 message 는 화면에 그대로 보여줘도 된다 */
 export class ApiError extends Error {
@@ -15,7 +15,7 @@ export class ApiError extends Error {
 /**
  * 백엔드 API 클라이언트.
  * 기기 ID 쿠키가 함께 전송되도록 credentials: 'include' 를 쓴다.
- * baseUrl 이 '' 이면 같은 주소로 요청한다 (개발 서버 프록시, 배포 시 CloudFront 경로 연결).
+ * baseUrl 이 '' 이면 같은 주소로 요청한다 (개발: Vite 프록시, 배포: Vercel rewrites 로 백엔드에 연결).
  */
 export function createApiClient(baseUrl = '') {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -27,9 +27,9 @@ export function createApiClient(baseUrl = '') {
     return res.json() as Promise<T>
   }
 
-  const postJson = <T>(path: string, body?: unknown) =>
+  const sendJson = <T>(method: 'POST' | 'PUT', path: string, body?: unknown) =>
     request<T>(path, {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -54,12 +54,23 @@ export function createApiClient(baseUrl = '') {
       return request<MyCharacter>('/api/characters/me')
     },
 
-    regenerate() {
-      return postJson<MyCharacter>('/api/characters/me/regenerate')
+    /** 사진 대신 고를 수 있는 기본 캐릭터 목록 */
+    getPresets() {
+      return request<Preset[]>('/api/characters/presets')
+    },
+
+    /** 사진 없이 기본 캐릭터로 입장 (AI 없이 바로 완료). 사진과 같은 주소이고 JSON 본문으로 구분된다 */
+    createPresetCharacter(input: { name: string; dialogue: string; preset: PresetId }) {
+      return sendJson<MyCharacter>('POST', '/api/characters', input)
+    },
+
+    /** AI 생성에 실패했을 때 기본 캐릭터로 입장 */
+    replaceFailedWithPreset(preset: PresetId) {
+      return sendJson<MyCharacter>('PUT', '/api/characters/me/preset', { preset })
     },
 
     choose(candidateId: number) {
-      return postJson<MyCharacter>('/api/characters/me/choose', { candidateId })
+      return sendJson<MyCharacter>('POST', '/api/characters/me/choose', { candidateId })
     },
   }
 }

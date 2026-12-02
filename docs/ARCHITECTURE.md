@@ -1,7 +1,20 @@
+---
+type: Reference
+title: 구조와 동작 설명 (프론트엔드)
+description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
+status: stable
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T00:00:00Z }
+sources:
+  - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
+  - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
+  - { id: vite-config, resource: ../apps/guest-web/vite.config.ts, title: 개발 서버 프록시 }
+  - { id: vercel, resource: ../vercel.json, title: Vercel 빌드 설정 }
+---
+
 # 픽셀 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
 
 > 전체 구조와 백엔드 설명은 `wedding-backend` 레포의 `docs/ARCHITECTURE.md` 에 있다.
-> 이 문서는 2026-11-11 기준 develop 브랜치의 코드를 설명한다. 구조가 바뀌면 함께 고친다.
+> 이 문서는 develop 브랜치의 코드를 설명한다. 구조가 바뀌면 함께 고친다 (갱신 시각은 위 `generated.at`, 변경 이력은 `docs/log.md`).
 
 ## 목차
 
@@ -20,7 +33,7 @@
 
 ## 0. 큰 그림
 
-하객은 청첩장 링크로 식장 배경과 다른 하객들의 픽셀 캐릭터를 보고, 사진을 올려 자기 캐릭터를 만든다.
+하객은 청첩장 링크로 식장 배경과 다른 하객들의 픽셀 캐릭터를 보고, 사진을 올리거나 기본 캐릭터(여자/남자)를 골라 자기 캐릭터를 만든다.
 캐릭터는 백엔드가 AI 로 만들고(수십 초), 프론트는 그동안 주기적으로 상태를 확인한다.
 
 ```
@@ -31,9 +44,9 @@ admin-web (관리자)    ── /api ──▶
 캐릭터 상태는 백엔드와 같은 기준을 쓴다.
 
 ```
-pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
-        ▲                 │
-        └─(다시 만들기 1회)─┘          (실패 시 failed)
+사진:      pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
+                  └──── 실패 시 failed ──(기본 캐릭터 고름)─────────▶ complete
+기본 캐릭터: ─────────────────────────────────────────────────────▶ complete (바로)
 ```
 
 ---
@@ -180,13 +193,19 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 function show(me: MyCharacter) {
   switch (me.status) {
     case 'pending_candidates': renderWaiting('픽셀 옷 입는 중...'); break   // 2초 뒤 다시 확인
-    case 'choosing':           renderChoose(me); break                    // 후보 4개 + 다시 만들기
+    case 'choosing':           renderChoose(me); break                    // 후보 4개 중 하나 고르기
     case 'pending_sprite':     renderWaiting('걷는 연습 중...'); break
     case 'complete':           renderDone(me); onComplete(me); break       // 정원에 바로 띄우기
-    case 'failed':             ...
+    case 'failed':             renderFailed(); break                      // 사과 + 기본 캐릭터(여자/남자) 버튼
   }
 }
 ```
+
+**입력 화면**: 이름, 메시지를 쓰고 "사진으로 나를 닮은 캐릭터 만들기" 또는 "기본 캐릭터(여자/남자)" 중 하나를 고른다.
+둘 중 하나만 선택되도록 `choice` 변수 하나에 `{ kind: 'photo', file }` 또는 `{ kind: 'preset', id }` 를 담는다.
+"입장하기" 를 누르면 `kind` 에 따라 `createCharacter()`(사진, multipart) 또는 `createPresetCharacter()`(JSON) 를 부른다.
+둘 다 `POST /api/characters` 이고, 백엔드가 본문 형식(`Content-Type`)으로 구분한다.
+기본 캐릭터 목록(`getPresets()`)은 바뀌지 않아 창에서 한 번만 받아 둔다.
 
 화면이 "몇 단계인지" 를 따로 기억하지 않고 항상 서버 상태로 다시 결정한다.
 그래서 창을 닫았다 열거나 새로고침해도 정확히 이어서 진행된다.
@@ -234,10 +253,10 @@ python tools/background/make_background.py
 | # | 어디서 | 무슨 일이 |
 |---|---|---|
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
-| 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 입력 화면 |
+| 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 입력 화면 (기본 캐릭터면 `createPresetCharacter()` → 바로 6번) |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
 | 4 | 만들기 창 | "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` |
-| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` 또는 `regenerate()` |
+| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` (실패하면 `failed` → `replaceFailedWithPreset()`) |
 | 6 | 만들기 창 | "걷는 연습 중..." → `complete` → "입장했어요!" |
 | 7 | `main.ts` | `onComplete` 에서 `sync()` → `GuestLayer` 가 시트를 잘라 걷기 시작 + 말풍선 |
 | 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |
@@ -250,9 +269,10 @@ python tools/background/make_background.py
 
 | 항목 | 상태 |
 |---|---|
-| "곧 열려요" 안내 페이지 + 청첩장 QR | 완료. Vercel 배포와 도메인 연결 진행 중 |
+| "곧 열려요" 안내 페이지 + 청첩장 QR | 완료. `https://wedding.cwon.dev` 에 배포됨 |
 | 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
 | 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
+| 기본 캐릭터 선택, 실패 시 기본 캐릭터 대체 | 동작 (브라우저 확인). 그림은 임시 도트 |
 | 내 캐릭터 드래그 이동 | 미착수 |
 | 관리자 화면 | 틀만 |
 | 픽셀 폰트, 방명록 목록, 웨딩 갤러리, 식전 모드 | 미착수 |
