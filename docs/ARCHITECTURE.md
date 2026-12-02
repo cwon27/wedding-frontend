@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T10:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -268,6 +268,7 @@ Nano Banana 로 만든 식장 그림 2장(상단: 단상 ~ 꽃길, 중간: 꽃�
 
 - 폭이 달라도 **1024px 로 맞춘다** (`WIDTH`). 하객 화면의 배경 좌표(`BACKGROUND_SOURCE_WIDTH`, `WALK_AREA`)가 1024px 기준이라서.
 - 중간 그림에서 위아래가 가장 비슷한 두 줄을 찾아 반복 타일로 잘라내고, 경계 64px 을 섞어 이음새를 없앤다.
+  반복 구간은 중간 그림의 `LOOP_FROM` 아래(벽·커튼이 끝난 바닥)에서만 고른다. 벽 끝부분이 타일에 들어가면 타일마다 잘린 벽이 반복돼 보였다.
 - 상단 그림과 타일을 잇는 위치는 `JOIN_FROM~JOIN_TO` 범위에서 찾는다. 단상의 바닥 반사가 끝나고 꽃길 모양이 타일과 비슷해지는 구간이다.
   **배경 그림을 바꾸면 `out/preview.png` 를 보고 이 범위와 `config.ts` 의 `WALK_AREA`(캐릭터가 걷는 영역)를 다시 잡는다.**
 - 결과를 webp 로 바꿔 `apps/guest-web/src/assets/backgrounds/` 에 넣는다. 입장 화면도 같은 상단 그림을 흐리게 깔아 쓴다.

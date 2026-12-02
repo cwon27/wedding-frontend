@@ -20,6 +20,9 @@ WIDTH = 1024   # 하객 화면 BACKGROUND_SOURCE_WIDTH 와 같아야 한다
 # 상단 → 반복 타일 연결 지점을 찾는 범위 (1024px 폭 기준 y). 단상의 바닥 반사가 끝나고
 # 꽃길 모양이 반복 타일과 비슷해지는 구간. 배경 그림을 바꾸면 미리보기를 보고 다시 잡는다
 JOIN_FROM, JOIN_TO = 1250, 1700
+# 반복 타일은 중간 그림의 이 y(1024px 폭 기준) 아래에서만 고른다. 중간 그림 위쪽에는 양옆 벽·커튼이 있어서,
+# 그 끝부분이 타일에 들어가면 타일마다 잘린 벽이 반복돼 보인다
+LOOP_FROM = 1080
 FADE = 64      # 이음새를 섞는 높이(px)
 WINDOW = 8     # 이음새 비교에 쓰는 줄 수
 
@@ -35,13 +38,14 @@ def row_diff(a, b):
     return float(np.abs(a - b).mean())
 
 
-def find_loop(m, min_len=500):
-    """m[a] 와 m[b] 가 가장 비슷한 (a, b) — 이 구간을 반복하면 이어진다."""
+def find_loop(m, min_len=500, margin=FADE, window=WINDOW):
+    """m[a] 와 m[b] 가 가장 비슷한 (a, b) — 이 구간을 반복하면 이어진다.
+    margin, window 는 m 의 크기 기준 (축소한 그림이면 같은 비율로 줄여서 넘긴다)."""
     h = m.shape[0]
     best = None
-    for a in range(FADE, h // 2):
-        for b in range(a + min_len, h - WINDOW - FADE):
-            d = row_diff(m[a:a + WINDOW], m[b:b + WINDOW])
+    for a in range(margin, h // 2):
+        for b in range(a + min_len, h - window - margin):
+            d = row_diff(m[a:a + window], m[b:b + window])
             if best is None or d < best[0]:
                 best = (d, a, b)
     return best
@@ -90,13 +94,15 @@ def main():
     top, mid = load("top_full.jpg"), load("middle_full.jpg")
 
     # 계산량을 줄이려고 1/4 크기에서 대략 찾고, 원본 크기에서 다듬는다
-    small = mid[::4, ::4]
-    _, a, b = find_loop(small, min_len=500 // 4)
+    floor = mid[LOOP_FROM:]  # 벽이 끝난 바닥 부분만
+    small = floor[::4, ::4]
+    _, a, b = find_loop(small, min_len=500 // 4, margin=FADE // 4, window=WINDOW // 4)
     _, a, b = min(
-        (row_diff(mid[x:x + WINDOW], mid[y:y + WINDOW]), x, y)
-        for x in range(a * 4 - 8, a * 4 + 9)
-        for y in range(b * 4 - 8, b * 4 + 9)
+        (row_diff(floor[x:x + WINDOW], floor[y:y + WINDOW]), x, y)
+        for x in range(max(0, a * 4 - 8), a * 4 + 9)
+        for y in range(b * 4 - 8, min(len(floor) - WINDOW - FADE, b * 4 + 9))
     )
+    a, b = a + LOOP_FROM, b + LOOP_FROM  # 중간 그림 전체 기준 위치로
     tile = make_tile(mid, a, b)
     print(f"반복 구간: middle {a}~{b} (높이 {b - a}px)")
 

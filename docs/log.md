@@ -8,6 +8,7 @@ type: Log
 
 ## 2026-12-02
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 5장 — 반복 타일을 중간 그림의 바닥 부분(`LOOP_FROM` 아래)에서만 골라 잘린 벽이 반복되던 문제 해결.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 5장 — 새 식장 배경(조명·위쪽 꽃장식), 배경 도구가 1024px 로 맞추고 연결 범위를 상수로, 걷는 영역을 새 단상에 맞춤.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 버튼·메뉴를 투명 유리 스타일로, 메뉴 문구 "웨딩 갤러리", 입장 화면 날짜를 조금 위로.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 입장 화면에 흐린 식장 배경, 날짜에 요일·시간, 버튼·메뉴 문구 변경(축하하러 들어가기, 내 캐릭터 만들기, 예식 안내, 웨딩 사진). 예시 방명록과 차별화.
