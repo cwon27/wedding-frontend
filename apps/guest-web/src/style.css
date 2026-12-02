@@ -182,23 +182,39 @@ body {
   min-width: 240px;
 }
 
-.dots {
-  display: inline-block;
-  animation: dots 1s steps(4) infinite;
-  clip-path: inset(0 100% 0 0);
+/* 입장 화면 로딩: 빙글 도는 원 + 돌아가는 문구 (버튼과 같은 자리) */
+.intro-loading {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  min-height: 64px;
 }
 
-@keyframes dots {
-  to {
-    clip-path: inset(0 -10% 0 0);
-  }
+.intro-loading .spinner {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-color: rgb(255 255 255 / 0.25);
+  border-top-color: #ffffff;
+}
+
+.intro-loading-text {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* 맨 아래 선물 문구 */
+.intro-footer {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.85;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-heart,
-  .dots {
+  .intro-heart {
     animation: none;
-    clip-path: none;
   }
 }
 

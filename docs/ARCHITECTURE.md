@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:30:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -359,7 +359,8 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 
 **입장 화면 (`ui/intro.ts`)**: 우리 식장 배경을 흐리고 어둡게 깐 위에(`.intro::before`, blur + brightness) 예식 날짜("2027. 04. 10 SAT 11:00"),
 신랑·신부 캐릭터(`public/hero/*.png`, 192px)와 💗 하트, 이름, 입장 버튼.
-정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 로딩 점을 두고, 다 되면 "축하하러 들어가기" 로 바꾼다 (`intro.ready()`).
+정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 빙글 도는 로딩과 1.8초마다 바뀌는 문구("촛불을 하나씩 켜고 있어요..." 등)를 두고,
+다 되면 "축하하러 들어가기" 버튼으로 바꾼다 (`intro.ready()`). 맨 아래에는 "A gift from Chaewon 💗".
 예시 방명록과 너무 같아 보이지 않게 배경, 문구, 아이콘을 우리 식장에 맞게 바꿨다.
 버튼과 메뉴는 **투명 유리** 스타일(반투명 어두운 바탕 + 흰 글씨 + 얇은 흰 테두리, `backdrop-filter: blur`): 정원과 캐릭터를 덜 가린다.
 
