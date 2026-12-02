@@ -1,0 +1,2 @@
+# 훅 스크립트는 bash 가 읽으므로 CRLF 로 바뀌면 안 된다 (autocrlf=true 인 Windows)
+*.sh text eol=lf

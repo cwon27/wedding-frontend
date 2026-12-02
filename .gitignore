@@ -23,5 +23,7 @@ Thumbs.db
 # 배경 작업 중간 결과 (스크립트로 다시 만들 수 있음)
 tools/background/out/
 
-# 로컬 개발 도구 설정
-.claude/
+# 로컬 개발 도구 설정 (팀 공용인 훅과 settings.json 만 올린다)
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
