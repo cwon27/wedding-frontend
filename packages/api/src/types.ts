@@ -56,12 +56,3 @@ export interface MyCharacter {
  * - service_error : 시간 초과, AI 서버 오류 등. 같은 사진으로 다시 시도할 수 있다
  */
 export type FailureReason = 'photo_rejected' | 'service_error'
-
-/** 사진 없이 고르는 기본 캐릭터 */
-export type PresetId = 'female' | 'male'
-
-export interface Preset {
-  id: PresetId
-  label: string // 여자, 남자
-  imageUrl: string
-}

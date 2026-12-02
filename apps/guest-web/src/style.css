@@ -296,54 +296,14 @@ body {
   line-height: 1.6;
 }
 
-/* 만들기 창: 캐릭터 고르기 (사진 또는 기본 캐릭터) */
+/* 만들기 창: 사진 고르기 */
 .form-label {
   margin: 8px 0 0;
   font-weight: 700;
   font-size: 14px;
 }
 
-.form-hint {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
 .photo-picker.selected {
   border-style: solid;
   border-color: var(--accent);
-}
-
-.presets {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-
-.preset {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 10px;
-  border: 2px solid var(--panel-border);
-  border-radius: 14px;
-  background: #0f0d11;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.preset img {
-  width: 72px;
-  height: 72px;
-}
-
-.preset[aria-pressed='true'] {
-  border-color: var(--accent);
-}
-
-.preset:disabled {
-  opacity: 0.45;
-  cursor: default;
 }

@@ -1,4 +1,4 @@
-import { ApiError, type ApiClient, type MyCharacter, type Preset, type PresetId } from '@wedding/api'
+import { ApiError, type ApiClient, type MyCharacter } from '@wedding/api'
 import { MY_CHARACTER_POLL_MS } from '../config'
 import { shrinkPhoto } from './photo'
 
@@ -24,9 +24,7 @@ function h<K extends keyof HTMLElementTagNameMap>(
  * 캐릭터 만들기 창.
  * 서버의 내 캐릭터 상태를 보고 화면을 고른다: 입력 → 생성 대기 → 후보 선택 → 걷기 준비 → 완료.
  * 창을 닫았다가 다시 열어도 서버 상태에서 이어서 진행된다.
- *
- * 입력 화면에서는 "사진으로 나를 닮은 캐릭터" 또는 "기본 캐릭터(여자/남자)" 중 하나를 고른다.
- * 기본 캐릭터는 AI 를 거치지 않아 바로 완료되고, AI 생성이 실패했을 때도 기본 캐릭터로 입장할 수 있다.
+ * 캐릭터는 사진으로만 만든다. 실패하면 이유에 맞게 안내하고 다시 시도하게 한다 (기기당 5번).
  */
 export function createCharacterDialog(api: ApiClient, onComplete: (character: MyCharacter) => void) {
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': '캐릭터 만들기' })
@@ -34,7 +32,6 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
   document.body.append(overlay)
 
   let pollTimer: number | undefined
-  let presets: Preset[] | null = null
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) close()
@@ -62,12 +59,6 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     panel.replaceChildren(closeButton, ...content)
   }
 
-  /** 기본 캐릭터 목록은 바뀌지 않으니 한 번만 받아 둔다 */
-  async function loadPresets() {
-    presets ??= await api.getPresets()
-    return presets
-  }
-
   /** 서버 상태에 맞는 화면 */
   function show(me: MyCharacter) {
     window.clearTimeout(pollTimer)
@@ -86,7 +77,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
         onComplete(me)
         break
       case 'failed':
-        void renderFailed(me)
+        renderFailed(me)
         break
     }
   }
@@ -102,23 +93,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     }, MY_CHARACTER_POLL_MS)
   }
 
-  /** 기본 캐릭터 버튼 묶음. 고르면 onPick 이 불린다 */
-  function presetButtons(list: Preset[], onPick: (id: PresetId, button: HTMLButtonElement) => void) {
-    const group = h('div', { class: 'presets' })
-    for (const preset of list) {
-      const button = h(
-        'button',
-        { type: 'button', class: 'preset', 'aria-pressed': 'false' },
-        h('img', { src: preset.imageUrl, alt: '' }),
-        h('span', {}, preset.label),
-      )
-      button.addEventListener('click', () => onPick(preset.id, button))
-      group.append(button)
-    }
-    return group
-  }
-
-  /** 사진 고르기 칸 (미리보기 포함). 고르면 onPick, clear() 로 비운다 */
+  /** 사진 고르기 칸 (미리보기 포함). 고르면 onPick 이 불린다 */
   function photoPicker(label: string, onPick: (file: File) => void) {
     const preview = h('img', { class: 'photo-preview', alt: '', hidden: true })
     const input = h('input', { type: 'file', accept: 'image/*' })
@@ -131,23 +106,13 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
       picker.classList.add('selected')
       onPick(file)
     })
-    const clear = () => {
-      picker.classList.remove('selected')
-      preview.hidden = true
-      input.value = ''
-    }
-    return { picker, clear }
+    return picker
   }
 
   async function renderForm() {
-    const list = await loadPresets().catch(() => [] as Preset[])
-
-    // 고른 방법: 사진 파일 또는 기본 캐릭터 id. 둘 중 하나만 고를 수 있다
-    let choice: { kind: 'photo'; file: File } | { kind: 'preset'; id: PresetId } | null = null
-
-    const photo = photoPicker('사진으로 나를 닮은 캐릭터 만들기', (file) => {
-      choice = { kind: 'photo', file }
-      presetGroup.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false'))
+    let photoFile: File | null = null
+    const photo = photoPicker('얼굴이 잘 보이는 사진 고르기', (file) => {
+      photoFile = file
     })
     const name = h('input', { type: 'text', maxlength: String(MAX_NAME), placeholder: '이름', required: true })
     const dialogue = h('textarea', {
@@ -159,38 +124,27 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     const error = h('p', { class: 'error', role: 'alert' })
     const submit = h('button', { type: 'submit', class: 'primary' }, '입장하기')
 
-    const presetGroup = presetButtons(list, (id, button) => {
-      choice = { kind: 'preset', id }
-      presetGroup.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
-      photo.clear()
-    })
-
     const form = h(
       'form',
       { class: 'form' },
       name,
       dialogue,
-      h('p', { class: 'form-label' }, '캐릭터 고르기'),
-      photo.picker,
-      ...(list.length ? [h('p', { class: 'form-hint' }, '또는 사진 없이 기본 캐릭터로'), presetGroup] : []),
+      h('p', { class: 'form-label' }, '내 사진'),
+      photo,
       error,
       submit,
     )
     form.addEventListener('submit', async (e) => {
       e.preventDefault()
-      if (!choice) {
-        error.textContent = '사진을 올리거나 기본 캐릭터를 골라 주세요.'
+      if (!photoFile) {
+        error.textContent = '사진을 골라 주세요.'
         return
       }
       submit.disabled = true
       error.textContent = ''
       const input = { name: name.value.trim(), dialogue: dialogue.value.trim() }
       try {
-        const me =
-          choice.kind === 'photo'
-            ? await api.createCharacter({ ...input, photo: await shrinkPhoto(choice.file) })
-            : await api.createPresetCharacter({ ...input, preset: choice.id })
-        show(me)
+        show(await api.createCharacter({ ...input, photo: await shrinkPhoto(photoFile) }))
       } catch (err) {
         error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
         submit.disabled = false
@@ -243,11 +197,10 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
   /**
    * 만들기에 실패했을 때. 이유에 따라 안내가 다르다.
    * - 사진 거절: 같은 사진은 소용없어서 다른 사진을 골라야 다시 만들 수 있다
-   * - 일시적 오류: 같은 사진으로 다시 시도 (원하면 다른 사진으로 바꿀 수도 있다)
-   * 다시 만들기는 기기당 2번까지. 아래에는 언제나 기본 캐릭터로 입장하는 길을 남겨 둔다 (이름과 메시지는 그대로)
+   * - 일시적 오류: 잠시 후 같은 사진으로 다시 시도 (원하면 다른 사진으로 바꿀 수도 있다)
+   * 다시 만들기는 기기당 5번까지 (이름과 메시지는 처음 입력한 그대로).
    */
-  async function renderFailed(me: MyCharacter) {
-    const list = await loadPresets().catch(() => [] as Preset[])
+  function renderFailed(me: MyCharacter) {
     const rejected = me.failureReason === 'photo_rejected'
     const spriteStage = me.imageUrl !== null // 후보를 이미 골랐으면 걷기 시트만 다시 만든다 (사진 필요 없음)
     const error = h('p', { class: 'error', role: 'alert' })
@@ -258,7 +211,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
         { class: 'muted' },
         rejected
           ? '이 사진으로는 캐릭터를 만들 수 없었어요. 얼굴이 잘 보이는 다른 사진으로 다시 만들어 주세요.'
-          : '잠시 문제가 생겼어요. 다시 시도해 주세요.',
+          : '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
       ),
     ]
 
@@ -275,7 +228,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
           retry.disabled = false
           updateLabel()
         })
-        content.push(photo.picker)
+        content.push(photo)
       }
       updateLabel()
       retry.addEventListener('click', async () => {
@@ -293,19 +246,6 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
       content.push(h('p', { class: 'muted' }, '다시 만들기를 모두 사용했어요.'))
     }
 
-    if (list.length) {
-      const group = presetButtons(list, async (id) => {
-        group.querySelectorAll('button').forEach((b) => (b.disabled = true))
-        error.textContent = ''
-        try {
-          show(await api.replaceFailedWithPreset(id))
-        } catch (err) {
-          error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
-          group.querySelectorAll('button').forEach((b) => (b.disabled = false))
-        }
-      })
-      content.push(h('p', { class: 'form-hint' }, '또는 기본 캐릭터로 바로 입장'), group)
-    }
     content.push(error)
     render(...content)
   }

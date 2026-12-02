@@ -1,4 +1,4 @@
-import type { CharacterSyncResponse, MyCharacter, Preset, PresetId } from './types'
+import type { CharacterSyncResponse, MyCharacter } from './types'
 
 /** 백엔드 오류. code 로 분기하고 message 는 화면에 그대로 보여줘도 된다 */
 export class ApiError extends Error {
@@ -27,9 +27,9 @@ export function createApiClient(baseUrl = '') {
     return res.json() as Promise<T>
   }
 
-  const sendJson = <T>(method: 'POST' | 'PUT', path: string, body?: unknown) =>
+  const postJson = <T>(path: string, body?: unknown) =>
     request<T>(path, {
-      method,
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -54,21 +54,6 @@ export function createApiClient(baseUrl = '') {
       return request<MyCharacter>('/api/characters/me')
     },
 
-    /** 사진 대신 고를 수 있는 기본 캐릭터 목록 */
-    getPresets() {
-      return request<Preset[]>('/api/characters/presets')
-    },
-
-    /** 사진 없이 기본 캐릭터로 입장 (AI 없이 바로 완료). 사진과 같은 주소이고 JSON 본문으로 구분된다 */
-    createPresetCharacter(input: { name: string; dialogue: string; preset: PresetId }) {
-      return sendJson<MyCharacter>('POST', '/api/characters', input)
-    },
-
-    /** AI 생성에 실패했을 때 기본 캐릭터로 입장 */
-    replaceFailedWithPreset(preset: PresetId) {
-      return sendJson<MyCharacter>('PUT', '/api/characters/me/preset', { preset })
-    },
-
     /** 실패한 뒤 다시 만들기. photo 를 주면 그 사진으로 처음부터, 없으면 남은 사진으로 빠진 부분만 */
     retry(photo?: Blob) {
       const form = new FormData()
@@ -77,7 +62,7 @@ export function createApiClient(baseUrl = '') {
     },
 
     choose(candidateId: number) {
-      return sendJson<MyCharacter>('POST', '/api/characters/me/choose', { candidateId })
+      return postJson<MyCharacter>('/api/characters/me/choose', { candidateId })
     },
   }
 }
