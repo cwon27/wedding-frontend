@@ -11,7 +11,7 @@ export const GUESTS_PER_REPEAT = 60
  * 캐릭터가 걸어 다닐 수 있는 영역 (배경 원본 좌표, px).
  * 위쪽은 단상 아래부터, 좌우는 벽 안쪽. 아래쪽 끝은 배경 높이에 따라 정해진다.
  */
-export const WALK_AREA = { left: 90, right: 934, top: 420, bottomMargin: 60 }
+export const WALK_AREA = { left: 130, right: 895, top: 700, bottomMargin: 60 }
 
 /** 캐릭터 한 프레임을 화면 폭의 몇 % 크기로 그릴지 */
 export const CHARACTER_SIZE_RATIO = 0.17

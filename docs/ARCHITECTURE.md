@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T08:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T10:30:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -264,13 +264,13 @@ React 로 메뉴 3개(부부 설정, 방명록 관리, 사진 업로드) 틀만 
 
 ## 5. 배경 이미지 스크립트 tools/background
 
-ChatGPT 로 만든 식장 그림 2장(상단, 중간)을 가공한다.
+Nano Banana 로 만든 식장 그림 2장(상단: 단상 ~ 꽃길, 중간: 꽃길만)을 가공한다. 원본은 `source/top_full.jpg`, `source/middle_full.jpg`.
 
+- 폭이 달라도 **1024px 로 맞춘다** (`WIDTH`). 하객 화면의 배경 좌표(`BACKGROUND_SOURCE_WIDTH`, `WALK_AREA`)가 1024px 기준이라서.
 - 중간 그림에서 위아래가 가장 비슷한 두 줄을 찾아 반복 타일로 잘라내고, 경계 64px 을 섞어 이음새를 없앤다.
-- 상단 그림은 원근 때문에 아래로 갈수록 꽃길이 넓어져서, 꽃길 폭이 타일과 비슷한 지점(y=708)에서 잘라 잇는다.
-- 결과를 webp 로 바꿔 `apps/guest-web/src/assets/backgrounds/` 에 넣는다 (PNG 2.4MB → webp 350KB).
-
-식장 배경처럼 바뀌지 않는 이미지는 프로젝트에 포함하고, 하객이 만든 이미지만 백엔드를 통해 저장소에 올린다.
+- 상단 그림과 타일을 잇는 위치는 `JOIN_FROM~JOIN_TO` 범위에서 찾는다. 단상의 바닥 반사가 끝나고 꽃길 모양이 타일과 비슷해지는 구간이다.
+  **배경 그림을 바꾸면 `out/preview.png` 를 보고 이 범위와 `config.ts` 의 `WALK_AREA`(캐릭터가 걷는 영역)를 다시 잡는다.**
+- 결과를 webp 로 바꿔 `apps/guest-web/src/assets/backgrounds/` 에 넣는다. 입장 화면도 같은 상단 그림을 흐리게 깔아 쓴다.
 
 ```bash
 python tools/background/make_background.py
@@ -356,15 +356,18 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 
 ## 10. 입장 화면, 메뉴, 하단 버튼, 관리자 화면
 
-**입장 화면 (`ui/intro.ts`)**: 예시 방명록과 같은 구성. 예식 날짜, 신랑·신부 캐릭터(`public/hero/*.png`, 192px)와 하트, 이름, 입장 버튼.
-정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 로딩 점을 두고, 다 되면 "💍 방명록 입장하기" 로 바꾼다 (`intro.ready()`).
+**입장 화면 (`ui/intro.ts`)**: 우리 식장 배경을 흐리고 어둡게 깐 위에(`.intro::before`, blur + brightness) 예식 날짜("2027. 04. 10 SAT 11:00"),
+신랑·신부 캐릭터(`public/hero/*.png`, 192px)와 💗 하트, 이름, 입장 버튼.
+정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 로딩 점을 두고, 다 되면 "축하하러 들어가기" 로 바꾼다 (`intro.ready()`).
+예시 방명록과 너무 같아 보이지 않게 배경, 문구, 아이콘을 우리 식장에 맞게 바꿨다.
+버튼과 메뉴는 **투명 유리** 스타일(반투명 어두운 바탕 + 흰 글씨 + 얇은 흰 테두리, `backdrop-filter: blur`): 정원과 캐릭터를 덜 가린다.
 
 **폰트**: 예시 방명록과 같은 **Neo둥근모 Pro** (SIL OFL 1.1). 공식 웹 폰트 키트를 jsDelivr 에서 버전 고정(`@1.020`)으로 불러온다.
 PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려야 해서 `document.fonts.load()` 를 기다린 다음 정원을 만든다.
 
-**오른쪽 위 메뉴**: ☰ 를 누르면 "🖼️ 웨딩 갤러리" 가 펼쳐진다 (방명록 목록은 나중에). 갤러리는 3열 격자, 누르면 크게 넘겨 보기.
+**오른쪽 위 메뉴**: ☰ 를 누르면 "📷 웨딩 갤러리" 가 펼쳐진다 (방명록 목록은 나중에). 갤러리는 3열 격자, 누르면 크게 넘겨 보기.
 
-**하단 버튼**: "✏️ 캐릭터 만들기"(만들기 창), "💌 예식 정보". 예식 정보는 일시(한국 시간), 장소·주소 복사,
+**하단 버튼**: "🎨 내 캐릭터 만들기"(만들기 창), "💒 예식 안내". 예식 안내는 일시(한국 시간), 장소·주소 복사,
 카카오 지도(`VITE_KAKAO_MAP_KEY` 가 있을 때만 SDK 를 불러와 주소 → 좌표 → 마커), 오시는 길, 접히는 계좌 목록(`details`)과 복사 버튼.
 
 **관리자 화면 (`admin-web`)**: 서버 `.env` 의 `ADMIN_TOKEN` 을 입력해 들어간다 (이 브라우저에 기억, 401 이면 다시 입력).

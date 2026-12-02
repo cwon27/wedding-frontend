@@ -7,11 +7,11 @@ export function createGallery(api: ApiClient) {
   let photos: GalleryPhoto[] | null = null
 
   async function open() {
-    modal.show(h('h2', {}, '🖼️ 웨딩 갤러리'), h('p', { class: 'muted' }, '불러오는 중...'))
+    modal.show(h('h2', {}, '📷 웨딩 갤러리'), h('p', { class: 'muted' }, '불러오는 중...'))
     try {
       photos ??= await api.getGallery()
     } catch {
-      modal.show(h('h2', {}, '🖼️ 웨딩 갤러리'), h('p', { class: 'muted' }, '사진을 불러오지 못했어요.'))
+      modal.show(h('h2', {}, '📷 웨딩 갤러리'), h('p', { class: 'muted' }, '사진을 불러오지 못했어요.'))
       return
     }
     renderGrid()
@@ -20,7 +20,7 @@ export function createGallery(api: ApiClient) {
   function renderGrid() {
     const list = photos ?? []
     if (list.length === 0) {
-      modal.show(h('h2', {}, '🖼️ 웨딩 갤러리'), h('p', { class: 'muted' }, '아직 사진이 없어요.'))
+      modal.show(h('h2', {}, '📷 웨딩 갤러리'), h('p', { class: 'muted' }, '아직 사진이 없어요.'))
       return
     }
     const grid = h('div', { class: 'gallery-grid' })
@@ -29,7 +29,7 @@ export function createGallery(api: ApiClient) {
       button.addEventListener('click', () => renderPhoto(i))
       grid.append(button)
     })
-    modal.show(h('h2', {}, '🖼️ 웨딩 갤러리'), grid)
+    modal.show(h('h2', {}, '📷 웨딩 갤러리'), grid)
   }
 
   function renderPhoto(index: number) {

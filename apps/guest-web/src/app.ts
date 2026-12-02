@@ -98,7 +98,7 @@ export async function startApp() {
 
   // 오른쪽 위 메뉴: 누르면 웨딩 갤러리 버튼이 펼쳐진다 (방명록 목록은 나중에 추가)
   const menuItems = h('div', { class: 'menu-items', hidden: true })
-  const galleryButton = h('button', { type: 'button', class: 'menu-item' }, '🖼️ 웨딩 갤러리')
+  const galleryButton = h('button', { type: 'button', class: 'menu-item' }, '📷 웨딩 갤러리')
   galleryButton.addEventListener('click', () => {
     menuItems.hidden = true
     menuButton.textContent = '☰'
@@ -112,9 +112,9 @@ export async function startApp() {
   })
 
   // 하단 버튼 두 개
-  const createButton = h('button', { type: 'button', class: 'pixel-button' }, '✏️ 캐릭터 만들기')
+  const createButton = h('button', { type: 'button', class: 'pixel-button' }, '🎨 내 캐릭터 만들기')
   createButton.addEventListener('click', () => void dialog.open())
-  const infoButton = h('button', { type: 'button', class: 'pixel-button' }, '💌 예식 정보')
+  const infoButton = h('button', { type: 'button', class: 'pixel-button' }, '💒 예식 안내')
   infoButton.addEventListener('click', () => void weddingInfo.open())
 
   root.append(h('div', { class: 'menu' }, menuButton, menuItems), h('div', { class: 'bottom-bar' }, createButton, infoButton))

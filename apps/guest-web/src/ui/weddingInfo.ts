@@ -5,19 +5,19 @@ const KAKAO_KEY = import.meta.env.VITE_KAKAO_MAP_KEY as string | undefined
 
 /** 예식 정보: 일시, 장소(주소 복사 + 카카오 지도), 오시는 길, 마음 전하실 곳. 관리자 화면에서 입력한 값을 보여 준다 */
 export function createWeddingInfo(api: ApiClient) {
-  const modal = createModal('예식 정보')
+  const modal = createModal('예식 안내')
 
   async function open() {
-    modal.show(h('h2', {}, '💌 예식 정보'), h('p', { class: 'muted' }, '불러오는 중...'))
+    modal.show(h('h2', {}, '💒 예식 안내'), h('p', { class: 'muted' }, '불러오는 중...'))
     let info: GuestbookInfo
     try {
       info = await api.getGuestbook()
     } catch {
-      modal.show(h('h2', {}, '💌 예식 정보'), h('p', { class: 'muted' }, '예식 정보를 불러오지 못했어요.'))
+      modal.show(h('h2', {}, '💒 예식 안내'), h('p', { class: 'muted' }, '예식 정보를 불러오지 못했어요.'))
       return
     }
 
-    const sections: Node[] = [h('h2', {}, '💌 예식 정보')]
+    const sections: Node[] = [h('h2', {}, '💒 예식 안내')]
     if (info.weddingAt) sections.push(section('예식 일시', h('p', { class: 'info-strong' }, formatDateTime(info.weddingAt))))
 
     if (info.venueName || info.venueAddress) {

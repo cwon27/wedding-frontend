@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-02
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 5장 — 새 식장 배경(조명·위쪽 꽃장식), 배경 도구가 1024px 로 맞추고 연결 범위를 상수로, 걷는 영역을 새 단상에 맞춤.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 버튼·메뉴를 투명 유리 스타일로, 메뉴 문구 "웨딩 갤러리", 입장 화면 날짜를 조금 위로.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 입장 화면에 흐린 식장 배경, 날짜에 요일·시간, 버튼·메뉴 문구 변경(축하하러 들어가기, 내 캐릭터 만들기, 예식 안내, 웨딩 사진). 예시 방명록과 차별화.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 10장 추가: 입장 화면, Neo둥근모 Pro 폰트, 메뉴·웨딩 갤러리, 하단 버튼·예식 정보(카카오 지도), 관리자 화면.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 만들기 창을 예시 방명록 흐름으로 (사진 → 후보 한 장씩 → 이름·대사 → 정원에서 입장 대기), 정원 대기 모드, 남은 횟수 문구 제거.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 기본 캐릭터 제거(입력 화면은 사진만, 실패 화면은 다시 시도만), 다시 만들기 5번, `service_error` 안내 문구를 "잠시 후 다시 시도" 로.

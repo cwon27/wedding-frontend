@@ -1,7 +1,8 @@
 """배경 이미지 후처리: 상단 + 반복 타일을 이음새 없이 만든다.
 
 사용법: python tools/background/make_background.py   (wedding-frontend 폴더에서)
-입력:  source/top_full.png, source/middle_full.png
+입력:  source/top_full.jpg (단상 ~ 꽃길), source/middle_full.jpg (꽃길만, 반복용)
+       폭이 달라도 WIDTH(1024px) 로 맞춘다 (하객 화면의 배경 좌표가 1024px 기준)
 출력:  out/bg_top.png      상단 (단상 ~ 꽃길 시작)
        out/bg_repeat.png   위아래가 이어지는 반복 타일
        out/preview.png     상단 + 반복 3회 미리보기
@@ -15,12 +16,19 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent
 SRC, OUT = ROOT / "source", ROOT / "out"
 APP_ASSETS = ROOT.parent.parent / "apps" / "guest-web" / "src" / "assets" / "backgrounds"
+WIDTH = 1024   # 하객 화면 BACKGROUND_SOURCE_WIDTH 와 같아야 한다
+# 상단 → 반복 타일 연결 지점을 찾는 범위 (1024px 폭 기준 y). 단상의 바닥 반사가 끝나고
+# 꽃길 모양이 반복 타일과 비슷해지는 구간. 배경 그림을 바꾸면 미리보기를 보고 다시 잡는다
+JOIN_FROM, JOIN_TO = 1250, 1700
 FADE = 64      # 이음새를 섞는 높이(px)
 WINDOW = 8     # 이음새 비교에 쓰는 줄 수
 
 
 def load(name):
-    return np.asarray(Image.open(SRC / name).convert("RGB")).astype(np.float32)
+    img = Image.open(SRC / name).convert("RGB")
+    if img.width != WIDTH:
+        img = img.resize((WIDTH, round(img.height * WIDTH / img.width)), Image.LANCZOS)
+    return np.asarray(img).astype(np.float32)
 
 
 def row_diff(a, b):
@@ -79,7 +87,7 @@ def export_webp(name):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    top, mid = load("top_full.png"), load("middle_full.png")
+    top, mid = load("top_full.jpg"), load("middle_full.jpg")
 
     # 계산량을 줄이려고 1/4 크기에서 대략 찾고, 원본 크기에서 다듬는다
     small = mid[::4, ::4]
@@ -93,8 +101,8 @@ def main():
     print(f"반복 구간: middle {a}~{b} (높이 {b - a}px)")
 
     # 상단 → 타일 연결 지점. 상단 이미지는 원근 때문에 아래로 갈수록 꽃길이 넓어지므로
-    # 꽃길 폭이 반복 타일과 비슷한 구간(y 600~800)에서만 찾는다
-    _, y, p = find_join(top[::2, ::2], tile[::2, ::2], search_from=600 // 2, search_to=800 // 2)
+    # 꽃길 폭이 반복 타일과 비슷한 구간(JOIN_FROM~JOIN_TO)에서만 찾는다
+    _, y, p = find_join(top[::2, ::2], tile[::2, ::2], search_from=JOIN_FROM // 2, search_to=JOIN_TO // 2)
     y, p = y * 2, p * 2
     tile = np.roll(tile, -p, axis=0)  # 연결 지점이 타일의 첫 줄이 되도록 회전(순환이라 이음새는 유지)
     head = top[:y + FADE].copy()
