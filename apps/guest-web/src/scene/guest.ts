@@ -169,11 +169,18 @@ export class GuestSprite {
   }
 }
 
+/**
+ * 이 크기(px) 미만의 칸은 작은 진짜 도트(가짜 생성기의 64px)라 크게 키워 그린다.
+ * 이상이면 AI 그림을 화면 밀도에 맞게 줄여 둔 것(192px)이라 거의 1:1 로 그린다.
+ */
+const PIXEL_ART_MAX_FRAME = 128
+
 /** columns x rows 스프라이트시트를 [행][열] 프레임으로 자른다 */
 function sliceSheet(sheet: Texture, columns: number, rows: number): Texture[][] {
-  sheet.source.scaleMode = 'nearest' // 도트가 흐려지지 않게
   const w = sheet.width / columns
   const h = sheet.height / rows
+  // 작은 도트를 키울 때는 최근접(흐려지지 않게), 큰 그림을 줄일 때는 부드럽게(선이 끊기지 않게)
+  sheet.source.scaleMode = h < PIXEL_ART_MAX_FRAME ? 'nearest' : 'linear'
   return Array.from({ length: rows }, (_, r) =>
     Array.from({ length: columns }, (_, c) => new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })),
   )

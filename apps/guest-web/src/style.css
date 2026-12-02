@@ -205,7 +205,8 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  image-rendering: pixelated; /* 64px 도트를 크게 보여도 흐려지지 않게 */
+  /* 캐릭터는 AI 그림을 192px 로 부드럽게 줄인 것이라 브라우저 기본 방식(auto)으로 그린다.
+     pixelated 로 그리면 화면 크기에 맞춰 늘릴 때 픽셀 간격이 고르지 않아 들쭉날쭉해진다 */
 }
 
 .done-image {
@@ -336,7 +337,6 @@ body {
 .preset img {
   width: 72px;
   height: 72px;
-  image-rendering: pixelated;
 }
 
 .preset[aria-pressed='true'] {
