@@ -42,11 +42,20 @@ export interface MyCharacter {
   name: string
   dialogue: string
   status: CharacterStatus
-  candidates: Candidate[] // 선택 중일 때만 4개
+  candidates: Candidate[] // 선택 중일 때만. 보통 4개, AI 가 일부를 거절하면 더 적을 수 있다
   queuePosition: number | null // 대기 n번째, 생성 중이면 0
   imageUrl: string | null
   sprite: SpriteSheet | null
+  failureReason: FailureReason | null // status 가 failed 일 때만
+  retriesLeft: number //                 실패 후 다시 만들 수 있는 남은 횟수
 }
+
+/**
+ * 실패 이유 (백엔드 FailureReason 과 같음)
+ * - photo_rejected: AI 가 사진을 거절. 다른 사진이 필요하다
+ * - service_error : 시간 초과, AI 서버 오류 등. 같은 사진으로 다시 시도할 수 있다
+ */
+export type FailureReason = 'photo_rejected' | 'service_error'
 
 /** 사진 없이 고르는 기본 캐릭터 */
 export type PresetId = 'female' | 'male'

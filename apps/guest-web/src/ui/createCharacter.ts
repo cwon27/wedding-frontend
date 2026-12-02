@@ -86,7 +86,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
         onComplete(me)
         break
       case 'failed':
-        void renderFailed()
+        void renderFailed(me)
         break
     }
   }
@@ -118,16 +118,37 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     return group
   }
 
+  /** 사진 고르기 칸 (미리보기 포함). 고르면 onPick, clear() 로 비운다 */
+  function photoPicker(label: string, onPick: (file: File) => void) {
+    const preview = h('img', { class: 'photo-preview', alt: '', hidden: true })
+    const input = h('input', { type: 'file', accept: 'image/*' })
+    const picker = h('label', { class: 'photo-picker' }, preview, h('span', {}, label), input)
+    input.addEventListener('change', () => {
+      const file = input.files?.[0]
+      if (!file) return
+      preview.src = URL.createObjectURL(file)
+      preview.hidden = false
+      picker.classList.add('selected')
+      onPick(file)
+    })
+    const clear = () => {
+      picker.classList.remove('selected')
+      preview.hidden = true
+      input.value = ''
+    }
+    return { picker, clear }
+  }
+
   async function renderForm() {
     const list = await loadPresets().catch(() => [] as Preset[])
 
     // 고른 방법: 사진 파일 또는 기본 캐릭터 id. 둘 중 하나만 고를 수 있다
     let choice: { kind: 'photo'; file: File } | { kind: 'preset'; id: PresetId } | null = null
 
-    const preview = h('img', { class: 'photo-preview', alt: '', hidden: true })
-    const photoLabel = h('span', {}, '사진으로 나를 닮은 캐릭터 만들기')
-    const photo = h('input', { type: 'file', accept: 'image/*' })
-    const picker = h('label', { class: 'photo-picker' }, preview, photoLabel, photo)
+    const photo = photoPicker('사진으로 나를 닮은 캐릭터 만들기', (file) => {
+      choice = { kind: 'photo', file }
+      presetGroup.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false'))
+    })
     const name = h('input', { type: 'text', maxlength: String(MAX_NAME), placeholder: '이름', required: true })
     const dialogue = h('textarea', {
       maxlength: String(MAX_DIALOGUE),
@@ -141,19 +162,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     const presetGroup = presetButtons(list, (id, button) => {
       choice = { kind: 'preset', id }
       presetGroup.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', String(b === button)))
-      picker.classList.remove('selected')
-      preview.hidden = true
-      photo.value = ''
-    })
-
-    photo.addEventListener('change', () => {
-      const file = photo.files?.[0]
-      if (!file) return
-      choice = { kind: 'photo', file }
-      preview.src = URL.createObjectURL(file)
-      preview.hidden = false
-      picker.classList.add('selected')
-      presetGroup.querySelectorAll('.preset').forEach((b) => b.setAttribute('aria-pressed', 'false'))
+      photo.clear()
     })
 
     const form = h(
@@ -162,7 +171,7 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
       name,
       dialogue,
       h('p', { class: 'form-label' }, '캐릭터 고르기'),
-      picker,
+      photo.picker,
       ...(list.length ? [h('p', { class: 'form-hint' }, '또는 사진 없이 기본 캐릭터로'), presetGroup] : []),
       error,
       submit,
@@ -231,25 +240,74 @@ export function createCharacterDialog(api: ApiClient, onComplete: (character: My
     render(h('h2', {}, '마음에 드는 캐릭터를 골라 주세요'), grid, error, confirm)
   }
 
-  /** AI 생성이 실패했을 때: 기본 캐릭터로 입장할 수 있게 한다 (이름과 메시지는 처음 입력한 그대로) */
-  async function renderFailed() {
+  /**
+   * 만들기에 실패했을 때. 이유에 따라 안내가 다르다.
+   * - 사진 거절: 같은 사진은 소용없어서 다른 사진을 골라야 다시 만들 수 있다
+   * - 일시적 오류: 같은 사진으로 다시 시도 (원하면 다른 사진으로 바꿀 수도 있다)
+   * 다시 만들기는 기기당 2번까지. 아래에는 언제나 기본 캐릭터로 입장하는 길을 남겨 둔다 (이름과 메시지는 그대로)
+   */
+  async function renderFailed(me: MyCharacter) {
     const list = await loadPresets().catch(() => [] as Preset[])
+    const rejected = me.failureReason === 'photo_rejected'
+    const spriteStage = me.imageUrl !== null // 후보를 이미 골랐으면 걷기 시트만 다시 만든다 (사진 필요 없음)
     const error = h('p', { class: 'error', role: 'alert' })
-    const group = presetButtons(list, async (id) => {
-      group.querySelectorAll('button').forEach((b) => (b.disabled = true))
-      try {
-        show(await api.replaceFailedWithPreset(id))
-      } catch (err) {
-        error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
-        group.querySelectorAll('button').forEach((b) => (b.disabled = false))
-      }
-    })
-    render(
+    const content: Node[] = [
       h('h2', {}, '캐릭터를 만들지 못했어요'),
-      h('p', { class: 'muted' }, '죄송해요. 대신 기본 캐릭터로 입장할 수 있어요.'),
-      group,
-      error,
-    )
+      h(
+        'p',
+        { class: 'muted' },
+        rejected
+          ? '이 사진으로는 캐릭터를 만들 수 없었어요. 얼굴이 잘 보이는 다른 사진으로 다시 만들어 주세요.'
+          : '잠시 문제가 생겼어요. 다시 시도해 주세요.',
+      ),
+    ]
+
+    let newPhoto: File | null = null
+    if (me.retriesLeft > 0) {
+      const retry = h('button', { type: 'button', class: 'primary', disabled: rejected }, '')
+      const updateLabel = () => {
+        const action = newPhoto ? '이 사진으로 다시 만들기' : rejected ? '다른 사진으로 다시 만들기' : '다시 시도하기'
+        retry.textContent = `${action} (${me.retriesLeft}번 남음)`
+      }
+      if (!spriteStage) {
+        const photo = photoPicker(rejected ? '다른 사진 고르기' : '다른 사진으로 바꾸기 (선택)', (file) => {
+          newPhoto = file
+          retry.disabled = false
+          updateLabel()
+        })
+        content.push(photo.picker)
+      }
+      updateLabel()
+      retry.addEventListener('click', async () => {
+        retry.disabled = true
+        error.textContent = ''
+        try {
+          show(await api.retry(newPhoto ? await shrinkPhoto(newPhoto) : undefined))
+        } catch (err) {
+          error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
+          retry.disabled = false
+        }
+      })
+      content.push(retry)
+    } else {
+      content.push(h('p', { class: 'muted' }, '다시 만들기를 모두 사용했어요.'))
+    }
+
+    if (list.length) {
+      const group = presetButtons(list, async (id) => {
+        group.querySelectorAll('button').forEach((b) => (b.disabled = true))
+        error.textContent = ''
+        try {
+          show(await api.replaceFailedWithPreset(id))
+        } catch (err) {
+          error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
+          group.querySelectorAll('button').forEach((b) => (b.disabled = false))
+        }
+      })
+      content.push(h('p', { class: 'form-hint' }, '또는 기본 캐릭터로 바로 입장'), group)
+    }
+    content.push(error)
+    render(...content)
   }
 
   function renderDone(me: MyCharacter) {

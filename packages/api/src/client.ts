@@ -69,6 +69,13 @@ export function createApiClient(baseUrl = '') {
       return sendJson<MyCharacter>('PUT', '/api/characters/me/preset', { preset })
     },
 
+    /** 실패한 뒤 다시 만들기. photo 를 주면 그 사진으로 처음부터, 없으면 남은 사진으로 빠진 부분만 */
+    retry(photo?: Blob) {
+      const form = new FormData()
+      if (photo) form.append('photo', photo, 'photo.jpg')
+      return request<MyCharacter>('/api/characters/me/retry', { method: 'POST', body: form })
+    },
+
     choose(candidateId: number) {
       return sendJson<MyCharacter>('POST', '/api/characters/me/choose', { candidateId })
     },

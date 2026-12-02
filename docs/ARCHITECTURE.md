@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T00:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T02:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -45,7 +45,8 @@ admin-web (관리자)    ── /api ──▶
 
 ```
 사진:      pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
-                  └──── 실패 시 failed ──(기본 캐릭터 고름)─────────▶ complete
+                  └──── 실패 시 failed ──(다시 만들기, 2번까지)──▶ 실패한 단계부터 다시
+                                     └──(기본 캐릭터 고름)───────▶ complete
 기본 캐릭터: ─────────────────────────────────────────────────────▶ complete (바로)
 ```
 
@@ -196,7 +197,7 @@ function show(me: MyCharacter) {
     case 'choosing':           renderChoose(me); break                    // 후보 4개 중 하나 고르기
     case 'pending_sprite':     renderWaiting('걷는 연습 중...'); break
     case 'complete':           renderDone(me); onComplete(me); break       // 정원에 바로 띄우기
-    case 'failed':             renderFailed(); break                      // 사과 + 기본 캐릭터(여자/남자) 버튼
+    case 'failed':             renderFailed(me); break                    // 실패 이유별 안내 + 다시 만들기 + 기본 캐릭터
   }
 }
 ```
@@ -206,6 +207,21 @@ function show(me: MyCharacter) {
 "입장하기" 를 누르면 `kind` 에 따라 `createCharacter()`(사진, multipart) 또는 `createPresetCharacter()`(JSON) 를 부른다.
 둘 다 `POST /api/characters` 이고, 백엔드가 본문 형식(`Content-Type`)으로 구분한다.
 기본 캐릭터 목록(`getPresets()`)은 바뀌지 않아 창에서 한 번만 받아 둔다.
+
+**실패 화면**: `me.failureReason` 과 `me.retriesLeft` 로 내용을 고른다.
+
+| 경우 | 안내 | 다시 만들기 버튼 |
+|---|---|---|
+| `photo_rejected` | "이 사진으로는 만들 수 없었어요. 다른 사진으로…" | 다른 사진을 고르기 전에는 비활성 |
+| `service_error` | "잠시 문제가 생겼어요. 다시 시도해 주세요." | "다시 시도하기" (사진을 바꾸는 것은 선택) |
+| 후보를 이미 고른 뒤 실패 (`imageUrl` 있음) | 위와 같음 | 사진 칸 없이 "다시 시도하기" — 백엔드가 걷기 시트만 다시 만든다 |
+| `retriesLeft` 가 0 | "다시 만들기를 모두 사용했어요." | 없음 |
+
+어느 경우든 아래에 "또는 기본 캐릭터로 바로 입장" 버튼을 둔다. 크레딧 소진 같은 우리 쪽 문제에서도 하객이 입장할 수 있는 마지막 길이다.
+`api.retry(photo?)` 는 사진이 없으면 빈 `FormData` 를 보낸다 (백엔드 `photo` 는 선택 파라미터).
+사진 고르기 칸은 입력 화면과 실패 화면이 같이 쓰도록 `photoPicker()` 로 뺐다.
+
+후보는 보통 4장이지만, AI 가 일부를 거절하면 남은 장(1~3장)만 보여 준다.
 
 화면이 "몇 단계인지" 를 따로 기억하지 않고 항상 서버 상태로 다시 결정한다.
 그래서 창을 닫았다 열거나 새로고침해도 정확히 이어서 진행된다.
@@ -256,7 +272,7 @@ python tools/background/make_background.py
 | 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 입력 화면 (기본 캐릭터면 `createPresetCharacter()` → 바로 6번) |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
 | 4 | 만들기 창 | "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` |
-| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` (실패하면 `failed` → `replaceFailedWithPreset()`) |
+| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` (실패하면 `failed` → `retry()` 또는 `replaceFailedWithPreset()`) |
 | 6 | 만들기 창 | "걷는 연습 중..." → `complete` → "입장했어요!" |
 | 7 | `main.ts` | `onComplete` 에서 `sync()` → `GuestLayer` 가 시트를 잘라 걷기 시작 + 말풍선 |
 | 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |
@@ -272,7 +288,7 @@ python tools/background/make_background.py
 | "곧 열려요" 안내 페이지 + 청첩장 QR | 완료. `https://wedding.cwon.dev` 에 배포됨 |
 | 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
 | 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
-| 기본 캐릭터 선택, 실패 시 기본 캐릭터 대체 | 동작 (브라우저 확인). 그림은 임시 도트 |
+| 기본 캐릭터 선택, 실패 이유별 화면, 실패 후 다시 만들기 | 동작 (브라우저 확인, 실패는 DB 값으로 흉내). 그림은 임시 도트 |
 | 내 캐릭터 드래그 이동 | 미착수 |
 | 관리자 화면 | 틀만 |
 | 픽셀 폰트, 방명록 목록, 웨딩 갤러리, 식전 모드 | 미착수 |
