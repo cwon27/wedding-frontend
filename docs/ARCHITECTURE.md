@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T07:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T08:30:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -351,3 +351,21 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 - 만들기 창을 닫았다가 다시 열면 어떻게 이전 단계로 돌아오는가?
 - `credentials: 'include'` 를 빼면 어떤 일이 생기는가?
 - 개발 서버 프록시가 없으면 쿠키는 왜 문제가 되는가?
+
+---
+
+## 10. 입장 화면, 메뉴, 하단 버튼, 관리자 화면
+
+**입장 화면 (`ui/intro.ts`)**: 예시 방명록과 같은 구성. 예식 날짜, 신랑·신부 캐릭터(`public/hero/*.png`, 192px)와 하트, 이름, 입장 버튼.
+정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 로딩 점을 두고, 다 되면 "💍 방명록 입장하기" 로 바꾼다 (`intro.ready()`).
+
+**폰트**: 예시 방명록과 같은 **Neo둥근모 Pro** (SIL OFL 1.1). 공식 웹 폰트 키트를 jsDelivr 에서 버전 고정(`@1.020`)으로 불러온다.
+PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려야 해서 `document.fonts.load()` 를 기다린 다음 정원을 만든다.
+
+**오른쪽 위 메뉴**: ☰ 를 누르면 "🖼️ 웨딩 갤러리" 가 펼쳐진다 (방명록 목록은 나중에). 갤러리는 3열 격자, 누르면 크게 넘겨 보기.
+
+**하단 버튼**: "✏️ 캐릭터 만들기"(만들기 창), "💌 예식 정보". 예식 정보는 일시(한국 시간), 장소·주소 복사,
+카카오 지도(`VITE_KAKAO_MAP_KEY` 가 있을 때만 SDK 를 불러와 주소 → 좌표 → 마커), 오시는 길, 접히는 계좌 목록(`details`)과 복사 버튼.
+
+**관리자 화면 (`admin-web`)**: 서버 `.env` 의 `ADMIN_TOKEN` 을 입력해 들어간다 (이 브라우저에 기억, 401 이면 다시 입력).
+현황(캐릭터 수/200), 예식 정보 입력, 웨딩 갤러리(긴 변 1600px JPEG 로 줄여 올림, 최대 20장). 개발 서버는 `/api`, `/files` 를 8080 으로 프록시한다.

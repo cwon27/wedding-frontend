@@ -8,6 +8,7 @@ type: Log
 
 ## 2026-12-02
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 10장 추가: 입장 화면, Neo둥근모 Pro 폰트, 메뉴·웨딩 갤러리, 하단 버튼·예식 정보(카카오 지도), 관리자 화면.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 만들기 창을 예시 방명록 흐름으로 (사진 → 후보 한 장씩 → 이름·대사 → 정원에서 입장 대기), 정원 대기 모드, 남은 횟수 문구 제거.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 기본 캐릭터 제거(입력 화면은 사진만, 실패 화면은 다시 시도만), 다시 만들기 5번, `service_error` 안내 문구를 "잠시 후 다시 시도" 로.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 캐릭터 그림이 192px 로 바뀌어 칸 크기에 따라 `nearest` / `linear` 를 고르고, CSS `pixelated` 제거.

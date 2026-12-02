@@ -56,3 +56,38 @@ export interface MyCharacter {
  * - service_error : 시간 초과, AI 서버 오류 등. 같은 사진으로 다시 시도할 수 있다
  */
 export type FailureReason = 'photo_rejected' | 'service_error'
+
+/** 계좌 하나 (예식 정보 "마음 전하실 곳") */
+export interface Account {
+  holder: string // 예: 신랑 문형준
+  bank: string
+  number: string
+}
+
+/** 예식 정보. 관리자 화면에서 입력하고 하객 화면 "예식 정보" 에 보인다 (백엔드 GuestbookInfo 와 같은 모양) */
+export interface GuestbookInfo {
+  groomName: string
+  brideName: string
+  weddingAt: string | null // ISO 8601 (예: 2027-04-10T11:00:00+09:00)
+  venueName: string | null
+  venueAddress: string | null
+  transitSubway: string | null
+  transitBus: string | null
+  transitParking: string | null
+  groomAccounts: Account[]
+  brideAccounts: Account[]
+}
+
+/** 웨딩 갤러리 사진 */
+export interface GalleryPhoto {
+  id: number
+  url: string
+}
+
+/** 관리자 현황 */
+export interface AdminStatus {
+  characterCount: number
+  maxCharacters: number
+  galleryCount: number
+  maxGalleryPhotos: number
+}

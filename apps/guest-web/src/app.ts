@@ -13,12 +13,22 @@ import { GuestLayer } from './scene/guests'
 import type { WalkArea } from './scene/guest'
 import { enableVerticalScroll } from './scene/scroll'
 import { createCharacterDialog } from './ui/createCharacter'
+import { h } from './ui/dom'
+import { createGallery } from './ui/gallery'
+import { showIntro } from './ui/intro'
+import { createWeddingInfo } from './ui/weddingInfo'
 
 const api = createApiClient(import.meta.env.VITE_API_BASE_URL ?? '')
 
-/** 실제 방명록: 정원, 캐릭터, 만들기 창 */
+/** 실제 방명록: 입장 화면 → 정원, 캐릭터, 메뉴, 하단 버튼 */
 export async function startApp() {
   const root = document.querySelector<HTMLDivElement>('#app')!
+
+  // 입장 화면을 먼저 띄우고, 그 뒤에서 정원을 준비한다 (예식 정보는 날짜·이름 표시용)
+  const info = await api.getGuestbook().catch(() => null)
+  const intro = showIntro(info)
+  // 픽셀 폰트가 받아진 뒤에 캔버스 글자(이름표, 말풍선)를 그려야 기본 글꼴로 그려지지 않는다
+  await document.fonts.load('16px "NeoDunggeunmo Pro"').catch(() => undefined)
 
   const app = new Application()
   await app.init({
@@ -83,10 +93,31 @@ export async function startApp() {
     if (me.status === 'complete') guests.say(me.id)
   })
   void dialog.resume()
-  const fab = document.createElement('button')
-  fab.className = 'fab'
-  fab.textContent = '캐릭터 만들기'
-  fab.addEventListener('click', () => dialog.open())
-  root.append(fab)
+  const gallery = createGallery(api)
+  const weddingInfo = createWeddingInfo(api)
+
+  // 오른쪽 위 메뉴: 누르면 웨딩 갤러리 버튼이 펼쳐진다 (방명록 목록은 나중에 추가)
+  const menuItems = h('div', { class: 'menu-items', hidden: true })
+  const galleryButton = h('button', { type: 'button', class: 'menu-item' }, '🖼️ 웨딩 갤러리')
+  galleryButton.addEventListener('click', () => {
+    menuItems.hidden = true
+    menuButton.textContent = '☰'
+    void gallery.open()
+  })
+  menuItems.append(galleryButton)
+  const menuButton = h('button', { type: 'button', class: 'menu-button', 'aria-label': '메뉴' }, '☰')
+  menuButton.addEventListener('click', () => {
+    menuItems.hidden = !menuItems.hidden
+    menuButton.textContent = menuItems.hidden ? '☰' : '✕'
+  })
+
+  // 하단 버튼 두 개
+  const createButton = h('button', { type: 'button', class: 'pixel-button' }, '✏️ 캐릭터 만들기')
+  createButton.addEventListener('click', () => void dialog.open())
+  const infoButton = h('button', { type: 'button', class: 'pixel-button' }, '💌 예식 정보')
+  infoButton.addEventListener('click', () => void weddingInfo.open())
+
+  root.append(h('div', { class: 'menu' }, menuButton, menuItems), h('div', { class: 'bottom-bar' }, createButton, infoButton))
+  intro.ready(() => undefined)
 }
 

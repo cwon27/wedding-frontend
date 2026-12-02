@@ -1,4 +1,4 @@
-import type { CharacterSyncResponse, MyCharacter } from './types'
+import type { AdminStatus, CharacterSyncResponse, GalleryPhoto, GuestbookInfo, MyCharacter } from './types'
 
 /** 백엔드 오류. code 로 분기하고 message 는 화면에 그대로 보여줘도 된다 */
 export class ApiError extends Error {
@@ -35,6 +35,16 @@ export function createApiClient(baseUrl = '') {
     })
 
   return {
+    /** 예식 정보 (입장 화면, 예식 정보 창) */
+    getGuestbook() {
+      return request<GuestbookInfo>('/api/guestbook')
+    },
+
+    /** 웨딩 갤러리 사진 (최대 20장) */
+    getGallery() {
+      return request<GalleryPhoto[]>('/api/gallery')
+    },
+
     /** since 를 넘기면 그 이후 바뀐 캐릭터만 받는다 */
     getCharacters(since?: string | null) {
       const query = since ? `?since=${encodeURIComponent(since)}` : ''
@@ -68,3 +78,37 @@ export function createApiClient(baseUrl = '') {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>
+
+/**
+ * 관리자 화면용 API. 로그인 대신 서버 .env 의 ADMIN_TOKEN 과 같은 값을 X-Admin-Token 헤더로 보낸다.
+ */
+export function createAdminClient(token: string, baseUrl = '') {
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const res = await fetch(`${baseUrl}${path}`, { ...init, headers: { ...init.headers, 'X-Admin-Token': token } })
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? '잠시 후 다시 시도해 주세요.')
+    }
+    return (res.status === 204 ? undefined : res.json()) as Promise<T>
+  }
+
+  return {
+    status: () => request<AdminStatus>('/api/admin/status'),
+    getGuestbook: () => request<GuestbookInfo>('/api/admin/guestbook'),
+    updateGuestbook: (info: GuestbookInfo) =>
+      request<GuestbookInfo>('/api/admin/guestbook', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(info),
+      }),
+    getGallery: () => request<GalleryPhoto[]>('/api/admin/gallery'),
+    addPhoto: (photo: Blob) => {
+      const form = new FormData()
+      form.append('photo', photo, 'photo.jpg')
+      return request<GalleryPhoto>('/api/admin/gallery', { method: 'POST', body: form })
+    },
+    deletePhoto: (id: number) => request<void>(`/api/admin/gallery/${id}`, { method: 'DELETE' }),
+  }
+}
+
+export type AdminClient = ReturnType<typeof createAdminClient>

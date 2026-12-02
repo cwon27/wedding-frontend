@@ -17,6 +17,9 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min)
 /** 걷기 시트가 준비되기 전, 고른 캐릭터가 서 있는 말풍선 */
 const WAITING_TEXT = '입장 대기 중...'
 
+/** 화면 전체와 같은 픽셀 폰트 (index.html 에서 불러온다) */
+const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
+
 /**
  * 하객 캐릭터 1명: 걷기 애니메이션 + 이름표 + 말풍선.
  * 위치는 배경 원본 좌표로 들고 있다가 그릴 때 화면 배율을 곱한다 (화면 크기가 바뀌어도 자리 유지).
@@ -64,7 +67,7 @@ export class GuestSprite {
 
     this.nameTag = new Text({
       text: data.name ?? '',
-      style: { fontFamily: 'sans-serif', fontWeight: '700', fill: '#ffffff', stroke: { color: '#000000', width: 3 } },
+      style: { fontFamily: FONT, fontWeight: '700', fill: '#ffffff', stroke: { color: '#000000', width: 3 } },
     })
     this.nameTag.anchor.set(0.5, 0)
 
@@ -178,7 +181,7 @@ export class GuestSprite {
     const fontSize = Math.max(10, Math.round(size * 0.2))
     const text = new Text({
       text: this.waiting ? WAITING_TEXT : (this.data.dialogue ?? ''),
-      style: { fontFamily: 'sans-serif', fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
+      style: { fontFamily: FONT, fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
     })
     const pad = fontSize * 0.6
     const w = text.width + pad * 2
