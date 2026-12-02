@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T02:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-02T07:30:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -33,7 +33,7 @@ sources:
 
 ## 0. 큰 그림
 
-하객은 청첩장 링크로 식장 배경과 다른 하객들의 픽셀 캐릭터를 보고, 사진을 올리거나 기본 캐릭터(여자/남자)를 골라 자기 캐릭터를 만든다.
+하객은 청첩장 링크로 식장 배경과 다른 하객들의 픽셀 캐릭터를 보고, 사진을 올려 자기 캐릭터를 만든다 (사진 없이는 만들 수 없다).
 캐릭터는 백엔드가 AI 로 만들고(수십 초), 프론트는 그동안 주기적으로 상태를 확인한다.
 
 ```
@@ -44,10 +44,8 @@ admin-web (관리자)    ── /api ──▶
 캐릭터 상태는 백엔드와 같은 기준을 쓴다.
 
 ```
-사진:      pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
-                  └──── 실패 시 failed ──(다시 만들기, 2번까지)──▶ 실패한 단계부터 다시
-                                     └──(기본 캐릭터 고름)───────▶ complete
-기본 캐릭터: ─────────────────────────────────────────────────────▶ complete (바로)
+pending_candidates ──▶ choosing ──▶ pending_sprite ──▶ complete
+        └──── 실패 시 failed ──(다시 만들기, 기기당 5번)──▶ 실패한 단계부터 다시
 ```
 
 ---
@@ -164,7 +162,9 @@ new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })
 ```
 
 이미지를 실제로 나누지 않고 "같은 이미지의 이 사각형만 써라" 라고 지정해 메모리를 아낀다.
-`scaleMode = 'nearest'` 로 64px 도트를 키워도 흐려지지 않게 한다.
+칸이 128px 미만(가짜 생성기의 64px 도트)이면 `scaleMode = 'nearest'` 로 키워도 흐려지지 않게,
+그 이상(AI 그림을 192px 로 줄인 것)이면 `'linear'` 로 부드럽게 그린다. 192px 은 휴대폰 화면 밀도에 맞춘 크기라 거의 1:1 로 그려진다.
+만들기 창의 후보·완료 이미지도 같은 이유로 CSS `image-rendering: pixelated` 를 쓰지 않는다.
 
 **걷기 (매 프레임)**
 
@@ -178,48 +178,62 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 - 경과 시간(`deltaMS`)을 곱해서, 폰 성능(초당 프레임 수)과 상관없이 같은 속도로 걷는다.
 - 위치를 배경 원본 좌표로 저장하고 그릴 때만 배율을 곱한다. 화면 크기가 바뀌어도 배경의 같은 자리에 있다.
 - `zIndex = y`: 아래쪽 캐릭터가 위쪽 캐릭터를 가려 앞뒤 원근감이 생긴다.
-- `anchor.set(0.5, 1)`: 발 위치가 기준점. 그래서 백엔드 후처리가 캐릭터를 64px 캔버스 바닥에 붙인다.
+- `anchor.set(0.5, 1)`: 발 위치가 기준점. 그래서 백엔드 후처리가 캐릭터를 192px 캔버스 바닥에 붙인다.
 
 **말풍선**: 10~30초마다 저절로, 또는 캐릭터를 탭하면 메시지가 뜬다.
 크기 관련 값(글자 크기 등)은 화면 크기가 바뀔 때만 다시 계산해 글자를 매 프레임 다시 그리지 않는다.
 
-**GuestLayer.apply()**: 서버에서 받은 캐릭터가 `complete` 이고 숨김이 아니면 추가, 아니면 제거한다.
-그래서 생성 중인 캐릭터는 정원에 나오지 않는다.
+**GuestLayer.apply()**: 서버에서 받은 캐릭터를 보고 추가·교체·제거한다.
+
+| 서버 상태 | 정원 |
+|---|---|
+| 후보를 고르기 전 (`name` 이 null), 실패, 숨김 | 안 보임 |
+| `pending_sprite` (골랐고 걷기 시트 준비 중) | **대기 모드**: 고른 정지 그림 한 장으로 단상 앞에 서서 "입장 대기 중..." 말풍선 |
+| `complete` | 걷기 시트로 걸어 다님. 대기 모드였으면 **같은 자리에서** 걷는 캐릭터로 바꾼다 (`position`) |
+
+대기 모드는 `GuestSprite` 하나로 처리한다. 정지 그림을 앞/옆/뒤 세 방향 프레임에 모두 넣고, 걷기와 저절로 말하기를 끈다.
 
 ### ui/createCharacter.ts: 캐릭터 만들기 창
 
-서버의 내 캐릭터 상태를 보고 화면을 고른다.
+예시 방명록과 같은 순서로 진행한다. 화면은 항상 서버의 내 캐릭터 상태로 고른다.
 
 ```ts
 function show(me: MyCharacter) {
   switch (me.status) {
-    case 'pending_candidates': renderWaiting('픽셀 옷 입는 중...'); break   // 2초 뒤 다시 확인
-    case 'choosing':           renderChoose(me); break                    // 후보 4개 중 하나 고르기
-    case 'pending_sprite':     renderWaiting('걷는 연습 중...'); break
-    case 'complete':           renderDone(me); onComplete(me); break       // 정원에 바로 띄우기
-    case 'failed':             renderFailed(me); break                    // 실패 이유별 안내 + 다시 만들기 + 기본 캐릭터
+    case 'pending_candidates':                                   // 후보 칸 4개, 된 것부터 채워짐
+    case 'choosing':           renderCandidates(me); break       // 다 되면 고를 수 있음
+    case 'pending_sprite':     renderEntering(me); break         // 창을 다시 열었을 때: "정원에 입장하는 중이에요"
+    case 'complete':           renderDone(me); break
+    case 'failed':             renderFailed(me); break
   }
 }
 ```
 
-**입력 화면**: 이름, 메시지를 쓰고 "사진으로 나를 닮은 캐릭터 만들기" 또는 "기본 캐릭터(여자/남자)" 중 하나를 고른다.
-둘 중 하나만 선택되도록 `choice` 변수 하나에 `{ kind: 'photo', file }` 또는 `{ kind: 'preset', id }` 를 담는다.
-"입장하기" 를 누르면 `kind` 에 따라 `createCharacter()`(사진, multipart) 또는 `createPresetCharacter()`(JSON) 를 부른다.
-둘 다 `POST /api/characters` 이고, 백엔드가 본문 형식(`Content-Type`)으로 구분한다.
-기본 캐릭터 목록(`getPresets()`)은 바뀌지 않아 창에서 한 번만 받아 둔다.
+| 단계 | 화면 | 서버 |
+|---|---|---|
+| 1 | 사진 고르기 → "이 사진으로 만들기" | `createCharacter({ photo })` |
+| 2 | "캐릭터 생성 결과": 칸 4개, 아직인 칸은 "픽셀 옷 입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` 로 저장된 후보부터 받음 |
+| 3 | 후보를 누르면 "캐릭터 정보 입력": 고른 그림, 이름, 대사, 뒤로 / 생성 | 생성 → `choose(candidateId, name, dialogue)` |
+| 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
-**실패 화면**: `me.failureReason` 과 `me.retriesLeft` 로 내용을 고른다.
+- "뒤로" 는 서버를 거치지 않고 후보 화면으로 돌아간다. 고른 것이 서버에 저장되는 건 "생성" 을 눌렀을 때뿐이다.
+- 이름과 대사를 둘 다 써야 "생성" 이 눌린다.
+- **확인 주기(`schedulePoll`)**: 후보를 만드는 중에는 창이 열려 있을 때만, 걷기 시트를 준비하는 중에는 창이 닫혀 있어도 확인한다.
+  상태가 바뀌면 `onChange` 로 앱에 알려 정원을 바로 다시 불러온다.
+- **`resume()`**: 페이지를 열 때 한 번 내 캐릭터를 확인한다. "입장 대기 중" 에 새로고침해도 완성·실패를 계속 지켜본다.
+
+**실패 화면**: `me.failureReason` 과 `me.retriesLeft` 로 내용을 고른다. 남은 횟수는 화면에 보여 주지 않는다.
 
 | 경우 | 안내 | 다시 만들기 버튼 |
 |---|---|---|
 | `photo_rejected` | "이 사진으로는 만들 수 없었어요. 다른 사진으로…" | 다른 사진을 고르기 전에는 비활성 |
-| `service_error` | "잠시 문제가 생겼어요. 다시 시도해 주세요." | "다시 시도하기" (사진을 바꾸는 것은 선택) |
-| 후보를 이미 고른 뒤 실패 (`imageUrl` 있음) | 위와 같음 | 사진 칸 없이 "다시 시도하기" — 백엔드가 걷기 시트만 다시 만든다 |
+| `service_error` | "잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요." | "다시 시도하기" (사진을 바꾸는 것은 선택) |
+| 후보를 이미 고른 뒤 실패 (`imageUrl` 있음) | 위와 같음 | 사진 칸 없이 "다시 시도하기" — 백엔드가 걷기 시트만 다시 만들고, 창이 닫혀 정원에서 다시 입장 대기 |
 | `retriesLeft` 가 0 | "다시 만들기를 모두 사용했어요." | 없음 |
 
-어느 경우든 아래에 "또는 기본 캐릭터로 바로 입장" 버튼을 둔다. 크레딧 소진 같은 우리 쪽 문제에서도 하객이 입장할 수 있는 마지막 길이다.
+다시 만들기는 기기당 5번이다. 기기당 캐릭터가 1개라, 다 쓰면 그 기기로는 더 만들 수 없다.
 `api.retry(photo?)` 는 사진이 없으면 빈 `FormData` 를 보낸다 (백엔드 `photo` 는 선택 파라미터).
-사진 고르기 칸은 입력 화면과 실패 화면이 같이 쓰도록 `photoPicker()` 로 뺐다.
+사진 고르기 칸은 사진 화면과 실패 화면이 같이 쓰도록 `photoPicker()` 로 뺐다.
 
 후보는 보통 4장이지만, AI 가 일부를 거절하면 남은 장(1~3장)만 보여 준다.
 
@@ -269,12 +283,12 @@ python tools/background/make_background.py
 | # | 어디서 | 무슨 일이 |
 |---|---|---|
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
-| 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 입력 화면 (기본 캐릭터면 `createPresetCharacter()` → 바로 6번) |
+| 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 사진 화면 |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
-| 4 | 만들기 창 | "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` |
-| 5 | 만들기 창 | `choosing` → 후보 4개 → `choose()` (실패하면 `failed` → `retry()` 또는 `replaceFailedWithPreset()`) |
-| 6 | 만들기 창 | "걷는 연습 중..." → `complete` → "입장했어요!" |
-| 7 | `main.ts` | `onComplete` 에서 `sync()` → `GuestLayer` 가 시트를 잘라 걷기 시작 + 말풍선 |
+| 4 | 만들기 창 | 후보 칸 4개 "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` 로 한 장씩 채움 |
+| 5 | 만들기 창 | `choosing` → 후보 선택 → 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
+| 6 | 정원 | 창이 닫히고 단상 앞에 "입장 대기 중..." (`pending_sprite`) |
+| 7 | `app.ts` | `complete` 가 되면 `onChange` 에서 `sync()` → 같은 자리에서 걷기 시작 + 말풍선 |
 | 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |
 
 백엔드 쪽에서 같은 흐름은 `wedding-backend/docs/ARCHITECTURE.md` 11장에 있다.
@@ -288,7 +302,7 @@ python tools/background/make_background.py
 | "곧 열려요" 안내 페이지 + 청첩장 QR | 완료. `https://wedding.cwon.dev` 에 배포됨 |
 | 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
 | 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
-| 기본 캐릭터 선택, 실패 이유별 화면, 실패 후 다시 만들기 | 동작 (브라우저 확인, 실패는 DB 값으로 흉내). 그림은 임시 도트 |
+| 실패 이유별 화면, 실패 후 다시 만들기 (5번) | 동작 (브라우저 확인, 실패는 DB 값으로 흉내) |
 | 내 캐릭터 드래그 이동 | 미착수 |
 | 관리자 화면 | 틀만 |
 | 픽셀 폰트, 방명록 목록, 웨딩 갤러리, 식전 모드 | 미착수 |

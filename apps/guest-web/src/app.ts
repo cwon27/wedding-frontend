@@ -77,10 +77,12 @@ export async function startApp() {
   await sync()
   window.setInterval(sync, SYNC_INTERVAL_MS)
 
+  // 내 캐릭터 상태가 바뀌면 (후보를 고름 → 정원에 "입장 대기 중", 완성 → 걷기 시작) 바로 반영한다
   const dialog = createCharacterDialog(api, async (me) => {
-    await sync() // 방금 완성된 내 캐릭터를 바로 띄운다
-    guests.say(me.id)
+    await sync()
+    if (me.status === 'complete') guests.say(me.id)
   })
+  void dialog.resume()
   const fab = document.createElement('button')
   fab.className = 'fab'
   fab.textContent = '캐릭터 만들기'

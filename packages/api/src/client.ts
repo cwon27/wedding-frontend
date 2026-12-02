@@ -41,10 +41,9 @@ export function createApiClient(baseUrl = '') {
       return request<CharacterSyncResponse>(`/api/characters${query}`)
     },
 
-    createCharacter(input: { name: string; dialogue: string; photo: Blob }) {
+    /** 사진으로 만들기 시작. 이름과 메시지는 후보를 고를 때(choose) 보낸다 */
+    createCharacter(input: { photo: Blob }) {
       const form = new FormData()
-      form.append('name', input.name)
-      form.append('dialogue', input.dialogue)
       form.append('photo', input.photo, 'photo.jpg')
       return request<MyCharacter>('/api/characters', { method: 'POST', body: form })
     },
@@ -61,8 +60,9 @@ export function createApiClient(baseUrl = '') {
       return request<MyCharacter>('/api/characters/me/retry', { method: 'POST', body: form })
     },
 
-    choose(candidateId: number) {
-      return postJson<MyCharacter>('/api/characters/me/choose', { candidateId })
+    /** 후보를 고르면서 이름과 축하 메시지를 함께 보낸다 */
+    choose(candidateId: number, name: string, dialogue: string) {
+      return postJson<MyCharacter>('/api/characters/me/choose', { candidateId, name, dialogue })
     },
   }
 }

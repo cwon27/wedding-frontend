@@ -2,7 +2,17 @@ import { Assets, Container, type Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
 import { GuestSprite, type WalkArea } from './guest'
 
-const isVisible = (c: Character) => c.status === 'complete' && !c.hidden && c.sprite !== null
+/**
+ * 정원에 보일 캐릭터: 걷기 시트까지 완성됐거나, 후보를 골라 걷기 시트를 기다리는 중(정지 그림으로 대기).
+ * 후보를 고르기 전(이름이 없음), 실패, 숨김은 보이지 않는다.
+ */
+const isVisible = (c: Character) =>
+  !c.hidden &&
+  c.name !== null &&
+  ((c.status === 'complete' && c.sprite !== null) || (c.status === 'pending_sprite' && c.imageUrl !== null))
+
+/** 걷기 시트 또는 (대기 중이면) 고른 정지 그림 */
+const imageOf = (c: Character) => (c.status === 'complete' ? c.sprite!.url : c.imageUrl!)
 
 /** 하객 캐릭터 전체. 서버에서 받은 변경분을 반영하고 매 프레임 움직인다 */
 export class GuestLayer {
@@ -37,7 +47,9 @@ export class GuestLayer {
       }
       return
     }
-    if (existing) {
+    // 대기 중이던 캐릭터의 걷기 시트가 완성되면 같은 자리에서 걷는 캐릭터로 바꾼다
+    const replacing = existing?.waiting === true && c.status === 'complete'
+    if (existing && !replacing) {
       existing.update(c)
       return
     }
@@ -45,8 +57,11 @@ export class GuestLayer {
 
     this.loading.add(c.id)
     try {
-      const sheet = await Assets.load<Texture>(c.sprite!.url)
-      const guest = new GuestSprite(c, sheet, area)
+      const image = await Assets.load<Texture>(imageOf(c))
+      const guest = new GuestSprite(c, image, area, existing?.position)
+      if (existing) {
+        existing.destroy()
+      }
       this.guests.set(c.id, guest)
       this.view.addChild(guest.view)
     } catch (e) {

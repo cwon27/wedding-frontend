@@ -14,9 +14,15 @@ export interface WalkArea {
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min)
 
+/** 걷기 시트가 준비되기 전, 고른 캐릭터가 서 있는 말풍선 */
+const WAITING_TEXT = '입장 대기 중...'
+
 /**
  * 하객 캐릭터 1명: 걷기 애니메이션 + 이름표 + 말풍선.
  * 위치는 배경 원본 좌표로 들고 있다가 그릴 때 화면 배율을 곱한다 (화면 크기가 바뀌어도 자리 유지).
+ *
+ * 대기 모드(waiting): 후보를 골랐지만 걷기 시트가 아직일 때. 고른 정지 그림 한 장으로 단상 앞에 서서
+ * "입장 대기 중..." 말풍선을 계속 띄운다. 걷기 시트가 준비되면 GuestLayer 가 같은 자리에 걷는 캐릭터로 바꾼다.
  */
 export class GuestSprite {
   readonly view = new Container()
@@ -32,24 +38,37 @@ export class GuestSprite {
   private talkInMs = rand(4000, 20000)
   private bubbleMs = 0
   private data: Character
+  /** 걷기 시트 대신 정지 그림으로 서서 기다리는 중 */
+  readonly waiting: boolean
 
-  constructor(data: Character, sheet: Texture, area: WalkArea) {
+  /**
+   * @param image 걷기 시트, 대기 모드면 고른 정지 그림
+   * @param at    처음 서 있을 자리. 없으면 대기 모드는 단상 앞, 그 외는 정원 아무 곳
+   */
+  constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }) {
     this.data = data
-    this.frames = sliceSheet(sheet, data.sprite!.columns, data.sprite!.rows)
-    this.x = rand(area.left, area.right)
-    this.y = rand(area.top, area.bottom)
+    this.waiting = data.status !== 'complete'
+    if (this.waiting) {
+      const still = sliceSheet(image, 1, 1)[0]
+      this.frames = [still, still, still] // 앞/옆/뒤 모두 같은 그림
+    } else {
+      this.frames = sliceSheet(image, data.sprite!.columns, data.sprite!.rows)
+    }
+    const center = (area.left + area.right) / 2
+    this.x = at?.x ?? (this.waiting ? center + rand(-80, 80) : rand(area.left, area.right))
+    this.y = at?.y ?? (this.waiting ? area.top + rand(0, 60) : rand(area.top, area.bottom))
 
     this.body = new AnimatedSprite(this.frames[ROW.front])
     this.body.anchor.set(0.5, 1) // 발 위치가 기준점
     this.body.animationSpeed = 0.12
 
     this.nameTag = new Text({
-      text: data.name,
+      text: data.name ?? '',
       style: { fontFamily: 'sans-serif', fontWeight: '700', fill: '#ffffff', stroke: { color: '#000000', width: 3 } },
     })
     this.nameTag.anchor.set(0.5, 0)
 
-    this.bubble.visible = false
+    this.bubble.visible = this.waiting
     this.view.addChild(this.body, this.nameTag, this.bubble)
     this.view.eventMode = 'static'
     this.view.cursor = 'pointer'
@@ -60,9 +79,14 @@ export class GuestSprite {
     return this.data.id
   }
 
+  /** 지금 서 있는 자리 (배경 원본 좌표). 대기 모드 캐릭터를 같은 자리에서 걷는 캐릭터로 바꿀 때 쓴다 */
+  get position() {
+    return { x: this.x, y: this.y }
+  }
+
   update(data: Character) {
     this.data = data
-    this.nameTag.text = data.name
+    this.nameTag.text = data.name ?? ''
   }
 
   /** 말풍선 띄우기 (탭하거나 가끔 저절로) */
@@ -73,8 +97,10 @@ export class GuestSprite {
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 */
   tick(dtMs: number, area: WalkArea, scale: number, size: number) {
-    this.walk(dtMs, area)
-    this.talk(dtMs)
+    if (!this.waiting) {
+      this.walk(dtMs, area)
+      this.talk(dtMs)
+    }
 
     if (size !== this.size) this.resize(size)
     this.layoutBubble(size)
@@ -151,7 +177,7 @@ export class GuestSprite {
 
     const fontSize = Math.max(10, Math.round(size * 0.2))
     const text = new Text({
-      text: this.data.dialogue,
+      text: this.waiting ? WAITING_TEXT : (this.data.dialogue ?? ''),
       style: { fontFamily: 'sans-serif', fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
     })
     const pad = fontSize * 0.6

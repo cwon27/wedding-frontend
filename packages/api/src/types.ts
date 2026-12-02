@@ -16,8 +16,8 @@ export interface SpriteSheet {
 /** 하객 화면에 보이는 캐릭터 */
 export interface Character {
   id: string
-  name: string
-  dialogue: string
+  name: string | null //     후보를 고를 때 입력한다. 그 전에는 null (정원에는 고른 캐릭터만 나온다)
+  dialogue: string | null
   status: CharacterStatus
   imageUrl: string | null // 정지 이미지 (선택한 후보)
   sprite: SpriteSheet | null
@@ -39,10 +39,10 @@ export interface Candidate {
 /** 캐릭터 만들기 화면용: 이 기기에서 만든 내 캐릭터 */
 export interface MyCharacter {
   id: string
-  name: string
-  dialogue: string
+  name: string | null // 후보를 고를 때 입력한다
+  dialogue: string | null
   status: CharacterStatus
-  candidates: Candidate[] // 선택 중일 때만. 보통 4개, AI 가 일부를 거절하면 더 적을 수 있다
+  candidates: Candidate[] // 만드는 중에도 된 것부터 내려온다 (한 장씩 채워짐). 보통 4개, AI 가 일부를 거절하면 더 적다
   queuePosition: number | null // 대기 n번째, 생성 중이면 0
   imageUrl: string | null
   sprite: SpriteSheet | null
