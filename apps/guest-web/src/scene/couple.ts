@@ -1,8 +1,9 @@
+import { COUPLE_DEFAULT_MESSAGES } from '@wedding/api'
 import { AnimatedSprite, Assets, Container, Rectangle, Text, Texture } from 'pixi.js'
 import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
-import { COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
-import { NAME_STYLE } from './guest'
+import { COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
+import { drawBubble, NAME_STYLE } from './guest'
 
 /** 대기 애니메이션 시트: 4열 x 3행 = 12프레임, 왼쪽 위부터 오른쪽으로 읽는다 (tools/character-art 의 sheet 변환 결과) */
 const COLUMNS = 4
@@ -14,8 +15,23 @@ const ANIMATION_SPEED = 1000 / COUPLE_FRAME_MS / 60
 interface Person {
   sprite: AnimatedSprite
   nameTag: Text
+  bubble: Container
   frameHeight: number
   spot: { x: number; y: number }
+  /** 번갈아 말할 멘트: [기본 멘트, 관리자 멘트(있으면)] */
+  lines: string[]
+  nextLine: number
+}
+
+/** 이만큼(px) 넘게 움직였다 뗀 것은 스크롤 드래그로 보고 탭으로 치지 않는다 */
+const TAP_SLOP = 10
+
+export interface CoupleOptions {
+  names: { groom: string; bride: string }
+  /** 관리자가 넣은 멘트 (없으면 null) */
+  messages: { groom: string | null; bride: string | null }
+  /** 신부를 눌렀을 때 (웨딩 갤러리 열기) */
+  onBrideTap: () => void
 }
 
 /**
@@ -27,35 +43,84 @@ export class CoupleLayer {
   private readonly people: Person[]
   private size = 0
 
+  /** 말풍선 순서: 신랑 → 신부 → 신랑 … 한 명씩만 말해서 겹치지 않는다 */
+  private speaker = 0
+  private speaking = false
+  /** 지금 상태(말하는 중 / 쉬는 중)가 끝날 때까지 남은 시간 */
+  private phaseMs = COUPLE_BUBBLE_GAP_MS
+
   private constructor(people: Person[]) {
     this.people = people
-    for (const p of people) this.view.addChild(p.sprite, p.nameTag)
+    for (const p of people) this.view.addChild(p.sprite, p.nameTag, p.bubble)
   }
 
-  static async create(names: { groom: string; bride: string }) {
+  static async create({ names, messages, onBrideTap }: CoupleOptions) {
     const [groom, bride] = await Promise.all([Assets.load<Texture>(groomUrl), Assets.load<Texture>(brideUrl)])
-    return new CoupleLayer([
-      person(groom, names.groom, COUPLE_SPOTS.groom, 0),
+    const layer = new CoupleLayer([
+      person(groom, names.groom, COUPLE_SPOTS.groom, 0, [COUPLE_DEFAULT_MESSAGES.groom, messages.groom]),
       // 신부는 반 바퀴 늦게 시작해서 둘이 똑같이 움직이지 않게 한다
-      person(bride, names.bride, COUPLE_SPOTS.bride, (COLUMNS * ROWS) / 2),
+      person(bride, names.bride, COUPLE_SPOTS.bride, (COLUMNS * ROWS) / 2, [COUPLE_DEFAULT_MESSAGES.bride, messages.bride]),
     ])
+    onTap(layer.people[1].sprite, onBrideTap)
+    return layer
   }
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 (하객과 같은 값) */
-  tick(scale: number, size: number) {
+  tick(dtMs: number, scale: number, size: number) {
+    this.talk(dtMs, size)
     for (const p of this.people) {
       if (size !== this.size) {
         p.sprite.scale.set(size / p.frameHeight)
       }
-      p.sprite.x = p.nameTag.x = Math.round(p.spot.x * scale)
+      p.sprite.x = p.nameTag.x = p.bubble.x = Math.round(p.spot.x * scale)
       p.sprite.y = Math.round(p.spot.y * scale)
       p.nameTag.y = p.sprite.y + 2
+      p.bubble.y = p.sprite.y - size - 4 // 머리 위 (하객 말풍선과 같은 높이)
     }
     this.size = size
   }
+
+  /** 말하기(COUPLE_BUBBLE_MS) → 쉬기(COUPLE_BUBBLE_GAP_MS) → 다음 사람 말하기 … */
+  private talk(dtMs: number, size: number) {
+    this.phaseMs -= dtMs
+    if (this.phaseMs > 0) return
+
+    if (this.speaking) {
+      this.people[this.speaker].bubble.visible = false
+      this.speaker = (this.speaker + 1) % this.people.length
+      this.speaking = false
+      this.phaseMs = COUPLE_BUBBLE_GAP_MS
+      return
+    }
+    // 각자 자기 멘트를 번갈아: 기본 → 관리자 멘트 → 기본 … (관리자 멘트가 없으면 기본만)
+    const p = this.people[this.speaker]
+    drawBubble(p.bubble, p.lines[p.nextLine], size)
+    p.nextLine = (p.nextLine + 1) % p.lines.length
+    p.bubble.visible = true
+    this.speaking = true
+    this.phaseMs = COUPLE_BUBBLE_MS
+  }
 }
 
-function person(sheet: Texture, name: string, spot: { x: number; y: number }, startFrame: number): Person {
+/** 손가락·마우스 모두 pointer 이벤트라 탭도 클릭과 같이 처리된다. 정원을 스크롤하려고 끌다가 뗀 것은 제외 */
+function onTap(sprite: AnimatedSprite, handler: () => void) {
+  let downAt: { x: number; y: number } | null = null
+  sprite.eventMode = 'static'
+  sprite.cursor = 'pointer'
+  sprite.on('pointerdown', (e) => (downAt = { x: e.global.x, y: e.global.y }))
+  sprite.on('pointertap', (e) => {
+    if (downAt && Math.hypot(e.global.x - downAt.x, e.global.y - downAt.y) <= TAP_SLOP) handler()
+    downAt = null
+  })
+}
+
+function person(
+  sheet: Texture,
+  name: string,
+  spot: { x: number; y: number },
+  startFrame: number,
+  lines: (string | null)[],
+): Person {
   // 192px 프레임을 화면에서 줄여 그리므로 부드럽게 (하객의 sliceSheet 와 같은 이유)
   sheet.source.scaleMode = 'linear'
   const w = sheet.width / COLUMNS
@@ -75,5 +140,7 @@ function person(sheet: Texture, name: string, spot: { x: number; y: number }, st
     style: NAME_STYLE,
   })
   nameTag.anchor.set(0.5, 0)
-  return { sprite, nameTag, frameHeight: h, spot }
+  const bubble = new Container()
+  bubble.visible = false
+  return { sprite, nameTag, bubble, frameHeight: h, spot, lines: lines.filter((l): l is string => !!l), nextLine: 0 }
 }

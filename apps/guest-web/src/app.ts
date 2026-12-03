@@ -45,9 +45,15 @@ export async function startApp() {
   const world = new Container()
   app.stage.addChild(world)
 
+  // 신부를 누르면 웨딩 갤러리가 열려서 신랑·신부보다 먼저 만든다
+  const gallery = createGallery(api)
   const [background, couple] = await Promise.all([
     createBackground(),
-    CoupleLayer.create({ groom: info?.groomName ?? '신랑', bride: info?.brideName ?? '신부' }),
+    CoupleLayer.create({
+      names: { groom: info?.groomName ?? '신랑', bride: info?.brideName ?? '신부' },
+      messages: { groom: info?.groomMessage ?? null, bride: info?.brideMessage ?? null },
+      onBrideTap: () => void gallery.open(),
+    }),
   ])
   const guests = new GuestLayer()
   // 신랑·신부는 단상 위, 하객은 단상 아래에만 다녀서 서로 겹치지 않는다. 하객이 앞(나중)에 그려진다
@@ -75,7 +81,7 @@ export async function startApp() {
   app.renderer.on('resize', relayout)
 
   app.ticker.add((ticker) => {
-    couple.tick(scale(), app.screen.width * CHARACTER_SIZE_RATIO)
+    couple.tick(ticker.deltaMS, scale(), app.screen.width * CHARACTER_SIZE_RATIO)
     guests.tick(ticker.deltaMS, walkArea(), scale(), app.screen.width * CHARACTER_SIZE_RATIO)
   })
 
@@ -100,7 +106,6 @@ export async function startApp() {
     if (me.status === 'complete') guests.say(me.id)
   })
   void dialog.resume()
-  const gallery = createGallery(api)
   const guestList = createGuestList(api)
   const weddingInfo = createWeddingInfo(api)
 

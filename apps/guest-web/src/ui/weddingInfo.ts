@@ -1,32 +1,33 @@
 import type { Account, ApiClient, GuestbookInfo } from '@wedding/api'
 import { copyText, createModal, h } from './dom'
+import { icon, type IconName } from './icons'
 
 const KAKAO_KEY = import.meta.env.VITE_KAKAO_MAP_KEY as string | undefined
 
 /** 예식 정보: 일시, 장소(주소 복사 + 카카오 지도), 오시는 길, 마음 전하실 곳. 관리자 화면에서 입력한 값을 보여 준다 */
 export function createWeddingInfo(api: ApiClient) {
   const modal = createModal('예식 안내')
+  const title = () => h('h2', {}, '💒 예식 안내')
 
   async function open() {
-    modal.show(h('h2', {}, '💒 예식 안내'), h('p', { class: 'muted' }, '불러오는 중...'))
+    modal.show(title(), h('p', { class: 'muted' }, '불러오는 중...'))
     let info: GuestbookInfo
     try {
       info = await api.getGuestbook()
     } catch {
-      modal.show(h('h2', {}, '💒 예식 안내'), h('p', { class: 'muted' }, '예식 정보를 불러오지 못했어요.'))
+      modal.show(title(), h('p', { class: 'muted' }, '예식 정보를 불러오지 못했어요.'))
       return
     }
 
-    const sections: Node[] = [h('h2', {}, '💒 예식 안내')]
+    const sections: Node[] = []
     if (info.weddingAt) sections.push(section('예식 일시', h('p', { class: 'info-strong' }, formatDateTime(info.weddingAt))))
 
     if (info.venueName || info.venueAddress) {
       const place: Node[] = []
       if (info.venueName) place.push(h('p', { class: 'info-strong' }, info.venueName))
       if (info.venueAddress) {
-        const copy = h('button', { type: 'button', class: 'copy', 'aria-label': '주소 복사' }, '복사')
-        copy.addEventListener('click', () => copyText(info.venueAddress!, copy))
-        place.push(h('p', { class: 'info-address' }, info.venueAddress, copy))
+        const copy = copyButton('copy-address', '예식 장소 주소 복사', info.venueAddress)
+        place.push(h('p', { class: 'info-address' }, h('span', {}, info.venueAddress, copy)))
         if (KAKAO_KEY) {
           const map = h('div', { class: 'info-map' })
           place.push(map)
@@ -36,15 +37,18 @@ export function createWeddingInfo(api: ApiClient) {
       sections.push(section('예식 장소', ...place))
     }
 
-    const transit = [
-      ['🚇', info.transitSubway],
-      ['🚌', info.transitBus],
-      ['🅿️', info.transitParking],
-    ].filter(([, text]) => text) as [string, string][]
+    const transit = (
+      [
+        ['subway', '지하철', info.transitSubway],
+        ['bus', '버스', info.transitBus],
+        ['parking', '주차', info.transitParking],
+      ] as [IconName, string, string | null][]
+    ).filter(([, , text]) => text)
     if (transit.length) {
-      sections.push(
-        section('오시는 길', ...transit.map(([icon, text]) => h('p', { class: 'info-transit' }, h('span', { class: 'info-icon', 'aria-hidden': 'true' }, icon), text))),
-      )
+      // dl: "아이콘(무엇) - 설명" 짝이라 정의 목록이 뜻에 맞다
+      const way = h('dl', { class: 'info-way' })
+      for (const [name, label, text] of transit) way.append(h('div', {}, h('dt', {}, icon(name, label)), h('dd', {}, text!)))
+      sections.push(section('오시는 길', way))
     }
 
     const accounts: Node[] = []
@@ -52,7 +56,7 @@ export function createWeddingInfo(api: ApiClient) {
     if (info.brideAccounts.length) accounts.push(accountGroup('신부 측 계좌번호', info.brideAccounts))
     if (accounts.length) sections.push(section('마음 전하실 곳', ...accounts))
 
-    modal.show(...sections)
+    modal.show(title(), ...sections) // 제목은 위에 고정, 섹션들은 스크롤 (dom.ts 의 fillPanel)
   }
 
   return { open }
@@ -62,12 +66,23 @@ function section(title: string, ...content: Node[]) {
   return h('section', { class: 'info-section' }, h('h3', {}, title), ...content)
 }
 
+/** 복사 아이콘 버튼. 누르면 잠깐 체크 표시로 바뀐다 (copyText) */
+function copyButton(className: string, label: string, text: string) {
+  const button = h('button', { type: 'button', class: className, 'aria-label': label, title: label }, icon('copy'))
+  button.addEventListener('click', () => copyText(text, button))
+  return button
+}
+
 /** 접었다 펴는 계좌 목록 (details/summary 라 JS 없이 열고 닫힌다) */
 function accountGroup(title: string, accounts: Account[]) {
   const rows = accounts.map((a) => {
-    const copy = h('button', { type: 'button', class: 'copy' }, '복사')
-    copy.addEventListener('click', () => copyText(`${a.bank} ${a.number}`, copy))
-    return h('div', { class: 'account' }, h('div', {}, h('p', {}, a.holder), h('p', { class: 'muted' }, `${a.bank} ${a.number}`)), copy)
+    const copy = copyButton('copy-account', `${a.holder} 계좌번호 복사`, `${a.bank} ${a.number}`)
+    return h(
+      'div',
+      { class: 'account' },
+      h('div', {}, h('p', { class: 'account-holder' }, a.holder), h('p', { class: 'account-number' }, `${a.bank} ${a.number}`)),
+      copy,
+    )
   })
   return h('details', { class: 'accounts' }, h('summary', {}, title), ...rows)
 }

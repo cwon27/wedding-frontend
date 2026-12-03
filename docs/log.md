@@ -8,6 +8,13 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 창 열림 애니메이션, 갤러리 넘기기를 페이드 대신 띠 밀기(손가락 따라오기)로.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 갤러리를 열면 첫 사진부터, 넘길 때 사진 섞임·크기 튐 수정(미리 받고 decode 후 교체).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 웨딩 갤러리 크게 보기를 예시 방명록 구성으로 (무대, 화살표, 작은 사진 줄, 스와이프), 예식 안내 가운데 정렬 복구.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 모든 창을 예식 안내와 같은 틀로 (`fillPanel`, 색 변수). 만들기 창의 중복 h() 헬퍼 제거.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 대화상자 스크롤바를 얇고 어둡게.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 예식 안내 창을 예시 방명록 스타일로, 이모지 → SVG 아이콘, 창이 무대 밖으로 넘치던 문제.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 신랑·신부 말풍선(기본 + 관리자 멘트 번갈아, 두 사람 교대), 신부 탭 → 웨딩 갤러리. 10장 — 관리자 멘트 입력.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 날짜를 맨 위로, 이름 18px. 3장 — 이름표 테두리를 반투명 3px 로.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 크기 키움(캐릭터 128px), 메뉴 hover 를 왼쪽 이동으로. 3장 — 이름표 검은 테두리.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 방명록 목록 메뉴, 메뉴·하단 버튼 hover, 입장 화면 덩어리 위로. 3장 — 이름표 16px 고정(`NAME_STYLE`), 신랑·신부 간격.

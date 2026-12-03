@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, createAdminClient, type Account, type AdminClient, type AdminStatus, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
+import { ApiError, COUPLE_DEFAULT_MESSAGES, COUPLE_MESSAGE_MAX_LENGTH, createAdminClient, type Account, type AdminClient, type AdminStatus, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
 
 const TOKEN_KEY = 'wedding-admin-token'
 
@@ -181,6 +181,29 @@ function InfoPage({ api }: { api: AdminClient }) {
         <label>
           주차 <input value={info.transitParking ?? ''} onChange={(e) => set('transitParking', e.target.value)} />
         </label>
+        <fieldset>
+          <legend>정원 단상 말풍선 (각 1개, 비우면 기본 멘트만)</legend>
+          <label>
+            신랑 멘트
+            <input
+              value={info.groomMessage ?? ''}
+              maxLength={COUPLE_MESSAGE_MAX_LENGTH}
+              onChange={(e) => set('groomMessage', e.target.value)}
+              placeholder="예: 와 주셔서 고마워요!"
+            />
+            <small className="hint">기본 멘트 "{COUPLE_DEFAULT_MESSAGES.groom}" 와 번갈아 나와요</small>
+          </label>
+          <label>
+            신부 멘트
+            <input
+              value={info.brideMessage ?? ''}
+              maxLength={COUPLE_MESSAGE_MAX_LENGTH}
+              onChange={(e) => set('brideMessage', e.target.value)}
+              placeholder="예: 맛있게 드시고 가세요!"
+            />
+            <small className="hint">기본 멘트 "{COUPLE_DEFAULT_MESSAGES.bride}" 와 번갈아 나와요</small>
+          </label>
+        </fieldset>
         <Accounts title="신랑 측 계좌" list={info.groomAccounts} onChange={(v) => set('groomAccounts', v)} />
         <Accounts title="신부 측 계좌" list={info.brideAccounts} onChange={(v) => set('brideAccounts', v)} />
         <button className="primary" onClick={save}>

@@ -1,25 +1,11 @@
 import { ApiError, type ApiClient, type Candidate, type MyCharacter } from '@wedding/api'
 import { MY_CHARACTER_POLL_MS } from '../config'
+import { fillPanel, h } from './dom'
 import { shrinkPhoto } from './photo'
 
 const MAX_NAME = 20
 const MAX_DIALOGUE = 100
 const CANDIDATE_SLOTS = 4
-
-/** 작은 DOM 헬퍼: h('div', { class: 'x' }, child1, 'text') */
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string | boolean> = {},
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag)
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === false) continue
-    el.setAttribute(k, v === true ? '' : v)
-  }
-  el.append(...children)
-  return el
-}
 
 /**
  * 캐릭터 만들기 창. 순서 (예시 방명록과 같은 흐름):
@@ -64,9 +50,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
   }
 
   function render(...content: Node[]) {
-    const closeButton = h('button', { class: 'close', 'aria-label': '닫기' }, '✕')
-    closeButton.addEventListener('click', close)
-    panel.replaceChildren(closeButton, ...content)
+    fillPanel(panel, close, content)
   }
 
   /** 서버 상태에 맞는 화면 */
@@ -155,7 +139,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       }
     })
     render(
-      h('h2', {}, '캐릭터 만들기'),
+      h('h2', {}, '🎨 캐릭터 만들기'),
       h('p', { class: 'muted' }, '얼굴이 잘 보이는 사진을 올리면 나를 닮은 픽셀 캐릭터를 만들어 드려요.'),
       picker,
       error,

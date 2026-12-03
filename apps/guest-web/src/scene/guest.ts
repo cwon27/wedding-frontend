@@ -188,26 +188,34 @@ export class GuestSprite {
   private layoutBubble(size: number) {
     if (!this.bubble.visible || this.bubbleSize === size) return
     this.bubbleSize = size
-    this.bubble.removeChildren().forEach((c) => c.destroy())
-
-    const fontSize = Math.max(10, Math.round(size * 0.2))
-    const text = new Text({
-      text: this.waiting ? WAITING_TEXT : (this.data.dialogue ?? ''),
-      style: { fontFamily: FONT, fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
-    })
-    const pad = fontSize * 0.6
-    const w = text.width + pad * 2
-    const h = text.height + pad * 2
-    const box = new Graphics()
-      .roundRect(-w / 2, -h, w, h, 4)
-      .fill('#ffffff')
-      .stroke({ width: 2, color: '#222222' })
-      .poly([-5, 0, 5, 0, 0, 6]) // 말꼬리
-      .fill('#ffffff')
-    text.x = -w / 2 + pad
-    text.y = -h + pad
-    this.bubble.addChild(box, text)
+    drawBubble(this.bubble, this.waiting ? WAITING_TEXT : (this.data.dialogue ?? ''), size)
   }
+}
+
+/**
+ * 말풍선 그리기: target 을 비우고 흰 둥근 상자 + 말꼬리 + 글자를 넣는다. 말꼬리 끝이 (0, 6).
+ * 하객과 단상 위 신랑·신부(couple.ts)가 같이 쓴다. size = 캐릭터 화면 크기 (글자 크기와 줄바꿈 폭의 기준)
+ */
+export function drawBubble(target: Container, message: string, size: number) {
+  target.removeChildren().forEach((c) => c.destroy())
+
+  const fontSize = Math.max(10, Math.round(size * 0.2))
+  const text = new Text({
+    text: message,
+    style: { fontFamily: FONT, fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
+  })
+  const pad = fontSize * 0.6
+  const w = text.width + pad * 2
+  const h = text.height + pad * 2
+  const box = new Graphics()
+    .roundRect(-w / 2, -h, w, h, 4)
+    .fill('#ffffff')
+    .stroke({ width: 2, color: '#222222' })
+    .poly([-5, 0, 5, 0, 0, 6]) // 말꼬리
+    .fill('#ffffff')
+  text.x = -w / 2 + pad
+  text.y = -h + pad
+  target.addChild(box, text)
 }
 
 /**
