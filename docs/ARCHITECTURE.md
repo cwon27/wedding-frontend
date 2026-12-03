@@ -11,7 +11,7 @@ sources:
   - { id: vercel, resource: ../vercel.json, title: Vercel 빌드 설정 }
 ---
 
-# 픽셀 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
+# 도트 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
 
 > 전체 구조와 백엔드 설명은 `wedding-backend` 레포의 `docs/ARCHITECTURE.md` 에 있다.
 > 이 문서는 develop 브랜치의 코드를 설명한다. 구조가 바뀌면 함께 고친다 (갱신 시각은 위 `generated.at`, 변경 이력은 `docs/log.md`).

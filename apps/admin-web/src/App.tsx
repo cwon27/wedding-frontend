@@ -50,7 +50,7 @@ export default function App() {
   return (
     <div className="layout">
       <nav className="sidebar">
-        <h1>픽셀 방명록 관리</h1>
+        <h1>도트 웨딩 방명록 관리</h1>
         {MENUS.map((m) => (
           <button key={m.id} aria-current={m.id === current ? 'page' : undefined} onClick={() => setCurrent(m.id)}>
             {m.label}
@@ -80,7 +80,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
         if (value.trim()) onLogin(value.trim())
       }}
     >
-      <h1>픽셀 방명록 관리</h1>
+      <h1>도트 웨딩 방명록 관리</h1>
       <p>서버 .env 의 ADMIN_TOKEN 값을 입력해 주세요.</p>
       <input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder="관리자 토큰" autoFocus />
       <button type="submit">들어가기</button>
