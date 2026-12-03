@@ -12,6 +12,7 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 갤러리 순서 바꾸기 (‹ › 로 한 칸씩, 저장 때 한 번에).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 카드가 바탕과 구분되게 색 층 정리.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 예식 정보 입력칸에 DB 크기만큼 최대 글자 수 (화면에는 표시 안 함).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 화면을 폰 기준으로 다시 디자인 (아래 탭, 카드, 붙어 있는 저장 막대, 어두운 색 + 하트 분홍).

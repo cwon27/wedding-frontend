@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-03T09:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-03T11:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -293,6 +293,8 @@ React + Vite. 신랑·신부가 주로 폰으로 쓰므로 **폰 기준으로 �
   모든 글자 입력칸에 DB 컬럼 크기만큼 `maxLength` (`@wedding/api` 의 `GUESTBOOK_INFO_MAX_LENGTH`, 화면에 글자 수는 보이지 않음 — 이름 30, 장소 100, 주소·오시는 길 200, 멘트 100, 계좌는 jsonb 라 30/20/30).
   DB 보다 긴 값을 보냈다가 저장이 실패하는 일을 입력 단계에서 막는다. **저장 버튼은 화면 아래(탭 위)에 붙어 있어** 긴 양식 어디서든 바로 저장한다.
 - **갤러리**: 폰 3열(넓으면 4열) 격자, 첫 칸이 점선 "사진 추가", 사진마다 오른쪽 위 X 로 지우기.
+  **순서 바꾸기**: 사진마다 번호와 아래 ‹ › 로 한 칸씩 옮긴다 (폰에서 끌어 놓기는 스크롤과 헷갈리고 손가락에 가려서).
+  바꾸는 동안은 화면에서만 바뀌고 "순서 저장" 때 `reorderPhotos(ids)` 로 한 번에 보낸다, "취소" 하면 그대로. 1번이 하객 갤러리를 열면 가장 먼저 보인다.
 - **하객**: 카드 목록, 상태 배지(정원에 있음 초록, 실패·숨김 빨강), 숨기기/다시 보이기.
 - 아이콘은 `src/icons.tsx` 의 선 SVG (하객 화면 `ui/icons.ts` 와 같은 모양 규칙).
 

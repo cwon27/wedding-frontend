@@ -369,6 +369,69 @@ function GalleryPage({ api }: { api: AdminClient }) {
     await reload()
   }
 
+  // ---- 순서 바꾸기 ----
+  // 폰에서는 끌어 놓기(드래그)가 스크롤과 헷갈리고 손가락에 가려서, 사진마다 ‹ › 로 한 칸씩 옮긴다.
+  // 바꾸는 동안은 화면에서만 순서를 바꾸고, "저장" 을 눌러야 서버에 한 번에 보낸다 ("취소" 하면 그대로)
+  const [ordering, setOrdering] = useState<GalleryPhoto[] | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const move = (from: number, to: number) =>
+    setOrdering((list) => {
+      if (!list || to < 0 || to >= list.length) return list
+      const next = [...list]
+      const [picked] = next.splice(from, 1)
+      next.splice(to, 0, picked)
+      return next
+    })
+
+  const saveOrder = async () => {
+    if (!ordering) return
+    setSaving(true)
+    try {
+      await api.reorderPhotos(ordering.map((p) => p.id))
+      setMessage('')
+      setOrdering(null)
+    } catch (e) {
+      setMessage(errorText(e)) // 그사이 사진이 바뀌었으면 서버가 새로고침하라고 알려 준다
+    } finally {
+      setSaving(false)
+      await reload()
+    }
+  }
+
+  if (ordering) {
+    return (
+      <>
+        <PageHead title="사진 순서 바꾸기" desc="‹ › 로 한 칸씩 옮겨요. 1번 사진이 갤러리를 열었을 때 가장 먼저 보여요." />
+        {message && <p className="message is-error">{message}</p>}
+        <div className="photos">
+          {ordering.map((p, i) => (
+            <div className="photo is-ordering" key={p.id}>
+              <img src={p.url} alt={`웨딩 사진 ${i + 1}`} loading="lazy" />
+              <span className="photo-number">{i + 1}</span>
+              <div className="photo-move">
+                <button aria-label={`${i + 1}번 사진을 앞으로`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                  <Icon name="left" />
+                </button>
+                <button aria-label={`${i + 1}번 사진을 뒤로`} disabled={i === ordering.length - 1} onClick={() => move(i, i + 1)}>
+                  <Icon name="right" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="savebar">
+          <button className="btn" disabled={saving} onClick={() => (setOrdering(null), setMessage(''))}>
+            취소
+          </button>
+          <button className="btn btn-primary" disabled={saving} onClick={saveOrder}>
+            {saving ? '저장하는 중...' : '순서 저장'}
+          </button>
+        </div>
+      </>
+    )
+  }
+
   const full = photos.length >= MAX_GALLERY
   return (
     <>
@@ -377,6 +440,12 @@ function GalleryPage({ api }: { api: AdminClient }) {
         desc={`${photos.length} / ${MAX_GALLERY}장 · 신부를 누르거나 메뉴에서 열면 하객이 볼 수 있어요. 큰 사진은 자동으로 줄여서 올려요.`}
       />
       {message && <p className="message">{message}</p>}
+      {photos.length > 1 && (
+        <button className="btn btn-block reorder-start" onClick={() => setOrdering(photos)}>
+          <Icon name="reorder" />
+          순서 바꾸기
+        </button>
+      )}
       <div className="photos">
         <label className={`photo-add${full ? ' is-disabled' : ''}`}>
           <Icon name="plus" />

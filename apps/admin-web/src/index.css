@@ -625,3 +625,64 @@ button:disabled {
   color: var(--muted);
   text-align: center;
 }
+
+/* ---------- 갤러리 순서 바꾸기 ---------- */
+.reorder-start {
+  margin-bottom: 12px;
+}
+
+.photo-number {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+
+/* 아래쪽 ‹ › : 사진 폭을 반씩 나눠 크게 (손가락으로 누르기 쉽게) */
+.photo-move {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.7));
+}
+
+.photo-move button {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+}
+
+.photo-move button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.photo-move button:disabled {
+  opacity: 0.25;
+}
+
+.photo.is-ordering {
+  outline: 2px solid var(--border-strong);
+  outline-offset: -2px;
+}
+
+/* 순서 바꾸기의 아래 막대: 취소 / 저장 을 반씩 */
+.savebar .btn + .btn-primary {
+  flex: 1;
+}

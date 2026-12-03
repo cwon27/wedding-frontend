@@ -139,6 +139,13 @@ export function createAdminClient(token: string, baseUrl = '') {
       return request<GalleryPhoto>('/api/admin/gallery', { method: 'POST', body: form })
     },
     deletePhoto: (id: number) => request<void>(`/api/admin/gallery/${id}`, { method: 'DELETE' }),
+    /** 사진 순서 저장: 보여 줄 순서대로 id 전부. 그사이 사진이 바뀌었으면 400 INVALID_ORDER */
+    reorderPhotos: (photoIds: number[]) =>
+      request<void>('/api/admin/gallery/order', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photoIds }),
+      }),
     /** 하객 캐릭터 전부 (숨긴 것 포함, 최신순). 숨긴 것도 이름·메시지가 그대로 온다 */
     getCharacters: () => request<Character[]>('/api/admin/characters'),
     /** 숨기기 / 다시 보이기. 하객 화면은 10초 안에 정원에서 빼거나 다시 넣는다 */
