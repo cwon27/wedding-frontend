@@ -35,7 +35,7 @@ type MenuId = (typeof MENUS)[number]['id']
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.')
 
 /**
- * 관리자 화면. 로그인 대신 서버 .env 의 ADMIN_TOKEN 값을 입력한다 (이 브라우저에 기억).
+ * 관리자 화면. 로그인 대신 서버의 ADMIN_TOKEN 값(로컬은 .env, 운영은 Railway 변수)을 입력한다 (이 브라우저에 기억).
  */
 export default function App() {
   const [token, setToken] = useState(storage.get)
@@ -121,7 +121,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
       >
         <img src="/favicon.svg" alt="" />
         <h1 className="pixel">도트 웨딩 방명록 관리</h1>
-        <p className="hint">서버 .env 의 ADMIN_TOKEN 값을 입력해 주세요.</p>
+        <p className="hint">관리자 토큰을 입력해 주세요.</p>
         <input
           className="input"
           type="password"
