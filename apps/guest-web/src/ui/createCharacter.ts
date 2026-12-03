@@ -140,7 +140,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     })
     render(
       h('h2', {}, '🎨 캐릭터 만들기'),
-      h('p', { class: 'muted' }, '얼굴이 잘 보이는 사진을 올리면 나를 닮은 픽셀 캐릭터를 만들어 드려요.'),
+      h('p', { class: 'muted' }, '얼굴이 잘 보이는 사진을 올리면 나를 닮은 캐릭터를 만들어 드려요.'),
       picker,
       error,
       submit,
@@ -148,7 +148,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
   }
 
   /**
-   * 2. 후보 칸 4개. 만들어진 후보부터 채워지고, 아직인 칸은 "픽셀 옷 입는 중..." 으로 보여 준다.
+   * 2. 후보 칸 4개. 만들어진 후보부터 채워지고, 아직인 칸은 "옷 갈아입는 중..." 으로 보여 준다.
    * 다 만들어지면(choosing) 고를 수 있다. AI 가 일부를 거절했으면 남은 후보만 보여 준다.
    */
   function renderCandidates(current: MyCharacter) {
@@ -166,7 +166,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     if (!choosing) {
       for (let i = current.candidates.length; i < CANDIDATE_SLOTS; i++) {
         grid.append(
-          h('div', { class: 'candidate loading' }, h('span', {}, '픽셀 옷 입는 중...'), h('span', { class: 'loading-bar' })),
+          h('div', { class: 'candidate loading' }, h('span', {}, '옷 갈아입는 중...'), h('span', { class: 'loading-bar' })),
         )
       }
     }

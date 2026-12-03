@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T09:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T10:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -125,6 +125,8 @@ void startApp()   // 입장 화면 → 정원
 **사이트 아이콘**: `public/` 의 하트 `favicon.svg`(우선) · `favicon.png` · `favicon.ico`(PNG 를 그대로 담은 ico) · `apple-touch-icon.png`. 일부 폰 브라우저(삼성 인터넷, 앱 안 브라우저)는 `<link>` 를 무시하고 `/favicon.ico` 를 직접 찾는데, 없어서(404) 처음 배포 때의 Vite 로고를 계속 보여 줬다. 관리자 화면도 같다.
 
 `index.html` 의 `og:*` 메타 태그는 카카오톡 등으로 링크를 보냈을 때 보이는 미리보기(제목, 설명, `public/og.jpg`)다.
+미리보기 이미지는 `tools/og/make_og.py` 가 정원 상단 배경 단상에 신랑·신부 대기 그림 첫 칸을 세워 1200x630 으로 잘라 만든다 (배경·신랑신부 그림을 바꾸면 다시 돌린다).
+이미지를 바꾸면 `og:image` 주소의 `?v=` 숫자도 올린다 — 카카오톡은 이미지를 주소별로 오래 저장해서, 같은 주소면 예전 그림을 계속 보여 준다 (이미 보낸 링크는 카카오 개발자 사이트의 공유 디버거에서 캐시를 지워야 바뀐다).
 
 ### app.ts: 실제 방명록 조립
 
@@ -240,7 +242,7 @@ function show(me: MyCharacter) {
 | 단계 | 화면 | 서버 |
 |---|---|---|
 | 1 | 사진 고르기 → "이 사진으로 만들기" | `createCharacter({ photo })` |
-| 2 | "캐릭터 생성 결과": 칸 4개, 아직인 칸은 "픽셀 옷 입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` 로 저장된 후보부터 받음 |
+| 2 | "캐릭터 생성 결과": 칸 4개, 아직인 칸은 "옷 갈아입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` 로 저장된 후보부터 받음 |
 | 3 | 후보를 누르면 "캐릭터 정보 입력": 고른 그림, 이름, 대사, 뒤로 / 생성 | 생성 → `choose(candidateId, name, dialogue)` |
 | 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
@@ -327,7 +329,7 @@ python tools/background/make_background.py
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
 | 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 사진 화면 |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
-| 4 | 만들기 창 | 후보 칸 4개 "픽셀 옷 입는 중..." , 2초마다 `getMyCharacter()` 로 한 장씩 채움 |
+| 4 | 만들기 창 | 후보 칸 4개 "옷 갈아입는 중..." , 2초마다 `getMyCharacter()` 로 한 장씩 채움 |
 | 5 | 만들기 창 | `choosing` → 후보 선택 → 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
 | 6 | 정원 | 창이 닫히고 단상 앞에 "입장 대기 중..." (`pending_sprite`) |
 | 7 | `app.ts` | `complete` 가 되면 `onChange` 에서 `sync()` → 같은 자리에서 걷기 시작 + 말풍선 |
