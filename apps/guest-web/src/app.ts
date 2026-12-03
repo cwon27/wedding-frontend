@@ -9,6 +9,7 @@ import {
   WALK_AREA,
 } from './config'
 import { createBackground } from './scene/background'
+import { loadBubbleArt } from './scene/bubble'
 import { CoupleLayer } from './scene/couple'
 import { GuestLayer } from './scene/guests'
 import type { WalkArea } from './scene/guest'
@@ -47,8 +48,9 @@ export async function startApp() {
 
   // 신부를 누르면 웨딩 갤러리가 열려서 신랑·신부보다 먼저 만든다
   const gallery = createGallery(api)
-  const [background, couple] = await Promise.all([
+  const [background, , couple] = await Promise.all([
     createBackground(),
+    loadBubbleArt(), // 말풍선 그림 (하객·신랑·신부가 말하기 전에)
     CoupleLayer.create({
       names: { groom: info?.groomName ?? '신랑', bride: info?.brideName ?? '신부' },
       messages: { groom: info?.groomMessage ?? null, bride: info?.brideMessage ?? null },

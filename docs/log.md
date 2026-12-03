@@ -8,6 +8,8 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 말풍선을 흰 바탕·얇은 테두리로 다시 그리고, 글자와 함께 말풍선도 커지게.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 픽셀 말풍선(직접 그린 9-slice 그림) + 한 글자씩 나오기 (`SpeechBubble`, `tools/bubble`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 창이 열리면 위 메뉴·아래 버튼이 빠져나가고 닫으면 미끄러져 돌아오는 애니메이션.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 창 열림 애니메이션, 갤러리 넘기기를 페이드 대신 띠 밀기(손가락 따라오기)로.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 갤러리를 열면 첫 사진부터, 넘길 때 사진 섞임·크기 튐 수정(미리 받고 decode 후 교체).

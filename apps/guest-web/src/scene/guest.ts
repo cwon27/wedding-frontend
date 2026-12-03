@@ -1,6 +1,7 @@
-import { AnimatedSprite, Container, Graphics, Rectangle, Text, Texture } from 'pixi.js'
+import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { WALK_SPEED } from '../config'
+import { FONT, WALK_SPEED } from '../config'
+import { SpeechBubble } from './bubble'
 
 /** 스프라이트시트 행 = 방향 */
 const ROW = { front: 0, side: 1, back: 2 } as const
@@ -17,8 +18,6 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min)
 /** 걷기 시트가 준비되기 전, 고른 캐릭터가 서 있는 말풍선 */
 const WAITING_TEXT = '입장 대기 중...'
 
-/** 화면 전체와 같은 픽셀 폰트 (index.html 에서 불러온다) */
-export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
 
 /**
  * 이름표: 입장 화면의 이름(.intro-hero figcaption)과 같은 모양 — 16px, 보통 굵기, 흰 글씨.
@@ -44,7 +43,9 @@ export class GuestSprite {
   readonly view = new Container()
   private readonly body: AnimatedSprite
   private readonly nameTag: Text
-  private readonly bubble = new Container()
+  private readonly bubble = new SpeechBubble()
+  /** 말풍선을 띄워야 하는데 아직 캐릭터 크기를 모를 때 (첫 tick 전) */
+  private bubblePending = false
   private readonly frames: Texture[][]
 
   private x: number
@@ -84,8 +85,8 @@ export class GuestSprite {
     })
     this.nameTag.anchor.set(0.5, 0)
 
-    this.bubble.visible = this.waiting
-    this.view.addChild(this.body, this.nameTag, this.bubble)
+    this.bubblePending = this.waiting // 대기 모드는 "입장 대기 중..." 을 계속 띄운다
+    this.view.addChild(this.body, this.nameTag, this.bubble.view)
     this.view.eventMode = 'static'
     this.view.cursor = 'pointer'
     this.view.on('pointertap', () => this.say())
@@ -108,7 +109,7 @@ export class GuestSprite {
   /** 말풍선 띄우기 (탭하거나 가끔 저절로) */
   say(ms = 4000) {
     this.bubbleMs = ms
-    this.bubble.visible = true
+    this.bubblePending = true
   }
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 */
@@ -119,7 +120,11 @@ export class GuestSprite {
     }
 
     if (size !== this.size) this.resize(size)
-    this.layoutBubble(size)
+    if (this.bubblePending) {
+      this.bubblePending = false
+      this.bubble.show(this.message(), size)
+    }
+    this.bubble.tick(dtMs)
 
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round(this.y * scale)
@@ -137,7 +142,12 @@ export class GuestSprite {
     const frameScale = size / this.frames[0][0].height
     this.body.scale.set(this.body.scale.x < 0 ? -frameScale : frameScale, frameScale)
     this.nameTag.y = 2
-    this.bubble.y = -size - 4
+    this.bubble.view.y = -size - 4
+    if (this.bubble.visible) this.bubblePending = true // 크기가 바뀌면 새 크기로 다시 (글자도 처음부터)
+  }
+
+  private message() {
+    return this.waiting ? WAITING_TEXT : (this.data.dialogue ?? '')
   }
 
   private walk(dtMs: number, area: WalkArea) {
@@ -174,7 +184,7 @@ export class GuestSprite {
   private talk(dtMs: number) {
     if (this.bubbleMs > 0) {
       this.bubbleMs -= dtMs
-      if (this.bubbleMs <= 0) this.bubble.visible = false
+      if (this.bubbleMs <= 0) this.bubble.hide()
       return
     }
     this.talkInMs -= dtMs
@@ -183,39 +193,6 @@ export class GuestSprite {
       this.say()
     }
   }
-
-  private bubbleSize = 0
-  private layoutBubble(size: number) {
-    if (!this.bubble.visible || this.bubbleSize === size) return
-    this.bubbleSize = size
-    drawBubble(this.bubble, this.waiting ? WAITING_TEXT : (this.data.dialogue ?? ''), size)
-  }
-}
-
-/**
- * 말풍선 그리기: target 을 비우고 흰 둥근 상자 + 말꼬리 + 글자를 넣는다. 말꼬리 끝이 (0, 6).
- * 하객과 단상 위 신랑·신부(couple.ts)가 같이 쓴다. size = 캐릭터 화면 크기 (글자 크기와 줄바꿈 폭의 기준)
- */
-export function drawBubble(target: Container, message: string, size: number) {
-  target.removeChildren().forEach((c) => c.destroy())
-
-  const fontSize = Math.max(10, Math.round(size * 0.2))
-  const text = new Text({
-    text: message,
-    style: { fontFamily: FONT, fontSize, fill: '#222222', wordWrap: true, wordWrapWidth: size * 2.4, breakWords: true },
-  })
-  const pad = fontSize * 0.6
-  const w = text.width + pad * 2
-  const h = text.height + pad * 2
-  const box = new Graphics()
-    .roundRect(-w / 2, -h, w, h, 4)
-    .fill('#ffffff')
-    .stroke({ width: 2, color: '#222222' })
-    .poly([-5, 0, 5, 0, 0, 6]) // 말꼬리
-    .fill('#ffffff')
-  text.x = -w / 2 + pad
-  text.y = -h + pad
-  target.addChild(box, text)
 }
 
 /**

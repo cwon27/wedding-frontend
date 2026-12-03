@@ -3,7 +3,8 @@ import { AnimatedSprite, Assets, Container, Rectangle, Text, Texture } from 'pix
 import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
 import { COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
-import { drawBubble, NAME_STYLE } from './guest'
+import { SpeechBubble } from './bubble'
+import { NAME_STYLE } from './guest'
 
 /** 대기 애니메이션 시트: 4열 x 3행 = 12프레임, 왼쪽 위부터 오른쪽으로 읽는다 (tools/character-art 의 sheet 변환 결과) */
 const COLUMNS = 4
@@ -15,7 +16,7 @@ const ANIMATION_SPEED = 1000 / COUPLE_FRAME_MS / 60
 interface Person {
   sprite: AnimatedSprite
   nameTag: Text
-  bubble: Container
+  bubble: SpeechBubble
   frameHeight: number
   spot: { x: number; y: number }
   /** 번갈아 말할 멘트: [기본 멘트, 관리자 멘트(있으면)] */
@@ -51,7 +52,7 @@ export class CoupleLayer {
 
   private constructor(people: Person[]) {
     this.people = people
-    for (const p of people) this.view.addChild(p.sprite, p.nameTag, p.bubble)
+    for (const p of people) this.view.addChild(p.sprite, p.nameTag, p.bubble.view)
   }
 
   static async create({ names, messages, onBrideTap }: CoupleOptions) {
@@ -69,13 +70,14 @@ export class CoupleLayer {
   tick(dtMs: number, scale: number, size: number) {
     this.talk(dtMs, size)
     for (const p of this.people) {
+      p.bubble.tick(dtMs)
       if (size !== this.size) {
         p.sprite.scale.set(size / p.frameHeight)
       }
-      p.sprite.x = p.nameTag.x = p.bubble.x = Math.round(p.spot.x * scale)
+      p.sprite.x = p.nameTag.x = p.bubble.view.x = Math.round(p.spot.x * scale)
       p.sprite.y = Math.round(p.spot.y * scale)
       p.nameTag.y = p.sprite.y + 2
-      p.bubble.y = p.sprite.y - size - 4 // 머리 위 (하객 말풍선과 같은 높이)
+      p.bubble.view.y = p.sprite.y - size - 4 // 머리 위 (하객 말풍선과 같은 높이)
     }
     this.size = size
   }
@@ -86,7 +88,7 @@ export class CoupleLayer {
     if (this.phaseMs > 0) return
 
     if (this.speaking) {
-      this.people[this.speaker].bubble.visible = false
+      this.people[this.speaker].bubble.hide()
       this.speaker = (this.speaker + 1) % this.people.length
       this.speaking = false
       this.phaseMs = COUPLE_BUBBLE_GAP_MS
@@ -94,9 +96,8 @@ export class CoupleLayer {
     }
     // 각자 자기 멘트를 번갈아: 기본 → 관리자 멘트 → 기본 … (관리자 멘트가 없으면 기본만)
     const p = this.people[this.speaker]
-    drawBubble(p.bubble, p.lines[p.nextLine], size)
+    p.bubble.show(p.lines[p.nextLine], size)
     p.nextLine = (p.nextLine + 1) % p.lines.length
-    p.bubble.visible = true
     this.speaking = true
     this.phaseMs = COUPLE_BUBBLE_MS
   }
@@ -140,7 +141,6 @@ function person(
     style: NAME_STYLE,
   })
   nameTag.anchor.set(0.5, 0)
-  const bubble = new Container()
-  bubble.visible = false
+  const bubble = new SpeechBubble()
   return { sprite, nameTag, bubble, frameHeight: h, spot, lines: lines.filter((l): l is string => !!l), nextLine: 0 }
 }
