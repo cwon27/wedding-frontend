@@ -21,7 +21,11 @@ import { h, watchOverlays } from './ui/dom'
 import { createGallery } from './ui/gallery'
 import { createGuestList } from './ui/guestList'
 import { showIntro } from './ui/intro'
+import { showToast } from './ui/toast'
 import { createWeddingInfo } from './ui/weddingInfo'
+
+/** 캐릭터 만들기를 열었는지 (임시 스위치, 위 createButton 참고) */
+const CHARACTER_CREATION_OPEN = import.meta.env.VITE_CHARACTER_CREATION === 'open'
 
 const api = createApiClient(import.meta.env.VITE_API_BASE_URL ?? '')
 
@@ -135,7 +139,12 @@ export async function startApp() {
 
   // 하단 버튼 두 개
   const createButton = h('button', { type: 'button', class: 'pixel-button' }, '🎨 내 캐릭터 만들기')
-  createButton.addEventListener('click', () => void dialog.open())
+  createButton.addEventListener('click', () => {
+    // 임시: 캐릭터 만들기는 개발 중이라 먼저 배포할 때는 안내만 띄운다.
+    // 열려면 환경변수 VITE_CHARACTER_CREATION=open (로컬 .env.local, 배포는 Vercel 환경변수)
+    if (CHARACTER_CREATION_OPEN) void dialog.open()
+    else showToast('캐릭터 만들기는 아직 준비 중이에요!')
+  })
   const infoButton = h('button', { type: 'button', class: 'pixel-button' }, '💒 예식 안내')
   infoButton.addEventListener('click', () => void weddingInfo.open())
 

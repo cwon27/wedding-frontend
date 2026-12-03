@@ -82,7 +82,7 @@ export interface GuestbookInfo {
 }
 
 /** 신랑·신부 말풍선 멘트 최대 글자 수 (백엔드 GuestbookService.MAX_COUPLE_MESSAGE_LENGTH 와 같게) */
-export const COUPLE_MESSAGE_MAX_LENGTH = 40
+export const COUPLE_MESSAGE_MAX_LENGTH = 100
 
 /** 관리자가 멘트를 넣지 않아도 항상 나오는 기본 멘트. 신랑을 누르면 방명록 목록, 신부를 누르면 웨딩 갤러리 */
 export const COUPLE_DEFAULT_MESSAGES = {

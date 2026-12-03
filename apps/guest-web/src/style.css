@@ -1189,3 +1189,40 @@ body {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* 잠깐 떠 있다 사라지는 안내 (ui/toast.ts). 하단 버튼 바로 위 가운데 */
+.toast {
+  position: absolute;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 5;
+  /* left: 50% 로 놓으면 남은 폭이 절반뿐이라 글자가 여러 줄로 꺾인다 → 글자 길이만큼 넓히고 무대 폭에서 멈춘다 */
+  width: max-content;
+  max-width: calc(100% - 48px);
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: rgb(18 18 22 / 0.88);
+  color: #ffffff;
+  font-size: 15px;
+  text-align: center;
+  word-break: keep-all;
+  translate: -50% 0;
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast.leaving {
+  animation: toast-out 0.25s ease-in forwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}

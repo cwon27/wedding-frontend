@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T01:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-03T09:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -442,8 +442,12 @@ PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려�
 `dom.ts` 의 `watchOverlays` 가 `.overlay` 의 hidden 변화를 MutationObserver 로 지켜보다가 하나라도 열려 있으면 `#app` 에 `has-overlay` 를 붙인다
 (창을 여닫는 곳이 여러 군데라 각각 부르지 않고 한곳에서). 숨을 때는 움직임이 끝난 뒤 `visibility: hidden` 이 되도록 visibility 전환을 0.7초 늦춘다.
 
+**캐릭터 만들기 임시 잠금**: 캐릭터 생성이 개발 중이라 먼저 배포할 때는 "🎨 내 캐릭터 만들기" 를 눌러도 창 대신
+"캐릭터 만들기는 아직 준비 중이에요!" 안내(`ui/toast.ts`, 하단 버튼 위에 2.2초)만 뜬다. 환경변수 `VITE_CHARACTER_CREATION=open` 이면 원래대로 창이 열린다
+(로컬은 `.env.local`, 배포는 Vercel 환경변수 — 코드 수정 없이 켤 수 있게). 안내를 연달아 눌러도 겹치지 않고 시간만 늘어난다.
+
 **하단 버튼**: 마우스를 올리면 바탕이 살짝 밝아지고 테두리가 또렷해진다 (`@media (hover: hover)`: 터치 기기는 hover 가 눌린 채 남아서 제외). "🎨 내 캐릭터 만들기"(만들기 창), "💒 예식 안내". 예식 안내는 일시(한국 시간), 장소·주소 복사,
 카카오 지도(`VITE_KAKAO_MAP_KEY` 가 있을 때만 SDK 를 불러와 주소 → 좌표 → 마커), 오시는 길, 접히는 계좌 목록(`details`)과 복사 버튼.
 
 **관리자 화면 (`admin-web`)**: 서버 `.env` 의 `ADMIN_TOKEN` 을 입력해 들어간다 (이 브라우저에 기억, 401 이면 다시 입력).
-현황(캐릭터 수/200), 예식 정보 입력(신랑·신부 말풍선 멘트 각 1개, 40자 포함), **하객 캐릭터**(숨긴 것 포함 최신순, 숨기기 / 다시 보이기 — 하객 화면은 10초 안에 반영), 웨딩 갤러리(긴 변 1600px JPEG 로 줄여 올림, 최대 20장). 개발 서버는 `/api`, `/files` 를 8080 으로 프록시한다.
+현황(캐릭터 수/200), 예식 정보 입력(신랑·신부 말풍선 멘트 각 1개, 100자 포함), **하객 캐릭터**(숨긴 것 포함 최신순, 숨기기 / 다시 보이기 — 하객 화면은 10초 안에 반영), 웨딩 갤러리(긴 변 1600px JPEG 로 줄여 올림, 최대 20장). 개발 서버는 `/api`, `/files` 를 8080 으로 프록시한다.
