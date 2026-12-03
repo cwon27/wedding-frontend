@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-03T13:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T09:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -122,6 +122,8 @@ void startApp()   // 입장 화면 → 정원
 
 (방명록이 완성되기 전에는 Vercel 환경변수 `VITE_COMING_SOON=true` 로 "곧 열려요" 안내 페이지만 배포했었다. 실제 방명록을 배포하면서 지웠다.)
 
+**사이트 아이콘**: `public/` 의 하트 `favicon.svg`(우선) · `favicon.png` · `favicon.ico`(PNG 를 그대로 담은 ico) · `apple-touch-icon.png`. 일부 폰 브라우저(삼성 인터넷, 앱 안 브라우저)는 `<link>` 를 무시하고 `/favicon.ico` 를 직접 찾는데, 없어서(404) 처음 배포 때의 Vite 로고를 계속 보여 줬다. 관리자 화면도 같다.
+
 `index.html` 의 `og:*` 메타 태그는 카카오톡 등으로 링크를 보냈을 때 보이는 미리보기(제목, 설명, `public/og.jpg`)다.
 
 ### app.ts: 실제 방명록 조립
@@ -204,7 +206,7 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 - **신부를 누르면 웨딩 갤러리**가 열린다. PixiJS 의 pointer 이벤트는 마우스 클릭과 손가락 탭을 같이 받는다.
   정원 스크롤은 캔버스를 끄는 동작이라, 신부 위에서 시작해 10px(`TAP_SLOP`) 넘게 끌고 뗀 것은 탭으로 치지 않는다.
   **신랑을 누르면 방명록 목록**이 열린다 (같은 방식). 신랑 기본 멘트도 "저를 누르면 방명록을 볼 수 있어요!".
-- 크기는 하객과 같은 `CHARACTER_SIZE_RATIO`. 이름표는 예식 정보(`getGuestbook`)의 이름, 실패하면 "신랑"·"신부".
+- 크기: PC 는 하객과 같은 `CHARACTER_SIZE_RATIO`, **폰은 하객의 1.25배**(`COUPLE_PHONE_SCALE`) — 폰에서 주인공이 작아 보였다. 말풍선도 같은 비율로 글자·여백을 키운다(`SpeechBubble.show` 의 `zoom`, 폰 11px → 14px). 폰/PC 구분과 이름표 크기는 하객 기준 크기 그대로라 이름표는 커지지 않는다. 이름표는 예식 정보(`getGuestbook`)의 이름, 실패하면 "신랑"·"신부".
 - 하객은 `WALK_AREA.top`(단상 아래)부터만 다녀서 겹치지 않는다. 그리는 순서는 배경 → 신랑·신부 → 하객.
 - 두 사람은 꽃 장식(x 512) 양옆으로 가깝게 선다 (x 432 / 592). 이름표가 고정 크기라 가장 좁은 폰(375px)에서도 이름이 겹치지 않는 간격이다.
 - 이름표 모양은 하객과 같은 `NAME_STYLE`(`scene/guest.ts`): 폰 13px · PC 16px (`nameFontSize`, 16px 은 폰에서 커 보였다), 보통 굵기, 반투명(0.6) 검은 테두리 3px + 아래 그림자. 캐릭터 크기에 비례해 키우면 PC 에서 너무 커 보였고, 그림자만 두면 밝은 단상 위에서 안 보였고, 불투명 4px 테두리는 너무 또렷했다.

@@ -35,6 +35,12 @@ export const COUPLE_SPOTS = { groom: { x: 432, y: 625 }, bride: { x: 592, y: 625
 /** 신랑·신부 대기 애니메이션 한 프레임 길이. 120ms 는 바쁘고 200ms 는 느려서 그 사이 (12프레임 한 바퀴 = 1.92초) */
 export const COUPLE_FRAME_MS = 160
 
+/**
+ * 폰에서 신랑·신부를 하객보다 이만큼 크게 (말풍선 글자·여백도 같은 비율로). 주인공이라 눈에 띄게.
+ * PC(넓은 무대)는 이미 충분히 커서 그대로 둔다. 이름표는 고정 크기라 키우지 않는다
+ */
+export const COUPLE_PHONE_SCALE = 1.25
+
 /** 신랑·신부 말풍선: 한 번 떠 있는 시간과, 다음 사람이 말하기 전 쉬는 시간. 두 사람이 번갈아 말해 겹치지 않는다 */
 export const COUPLE_BUBBLE_MS = 4000
 export const COUPLE_BUBBLE_GAP_MS = 1500

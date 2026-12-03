@@ -2,7 +2,7 @@ import { COUPLE_DEFAULT_MESSAGES } from '@wedding/api'
 import { AnimatedSprite, Assets, Container, Rectangle, Text, Texture } from 'pixi.js'
 import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
-import { COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
+import { COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_PHONE_SCALE, COUPLE_SPOTS, isWideStage } from '../config'
 import { SpeechBubble } from './bubble'
 import { NAME_STYLE, nameFontSize } from './guest'
 
@@ -74,18 +74,25 @@ export class CoupleLayer {
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 (하객과 같은 값) */
   tick(dtMs: number, scale: number, size: number) {
     this.talk(dtMs, size)
+    // 폰은 하객보다 크게. 폰/PC 구분과 이름표 크기는 하객 기준(size)을 그대로 쓴다
+    const bodySize = this.bodySize(size)
     for (const p of this.people) {
       p.bubble.tick(dtMs)
       if (size !== this.size) {
-        p.sprite.scale.set(size / p.frameHeight)
+        p.sprite.scale.set(bodySize / p.frameHeight)
         p.nameTag.style.fontSize = nameFontSize(size)
       }
       p.sprite.x = p.nameTag.x = p.bubble.view.x = Math.round(p.spot.x * scale)
       p.sprite.y = Math.round(p.spot.y * scale)
       p.nameTag.y = p.sprite.y + 2
-      p.bubble.view.y = p.sprite.y - size - 4 // 머리 위 (하객 말풍선과 같은 높이)
+      p.bubble.view.y = p.sprite.y - bodySize - 4 // 머리 위 (하객 말풍선과 같은 높이)
     }
     this.size = size
+  }
+
+  /** 신랑·신부 그림 크기: 폰은 하객의 COUPLE_PHONE_SCALE 배, PC 는 하객과 같게 */
+  private bodySize(size: number) {
+    return isWideStage(size) ? size : Math.round(size * COUPLE_PHONE_SCALE)
   }
 
   /** 입장했을 때 부른다: delayMs 뒤에 신랑부터 말하기 시작 */
@@ -112,7 +119,7 @@ export class CoupleLayer {
     }
     // 각자 자기 멘트를 번갈아: 기본 → 관리자 멘트 → 기본 … (관리자 멘트가 없으면 기본만)
     const p = this.people[this.speaker]
-    p.bubble.show(p.lines[p.nextLine], size)
+    p.bubble.show(p.lines[p.nextLine], size, isWideStage(size) ? 1 : COUPLE_PHONE_SCALE)
     p.nextLine = (p.nextLine + 1) % p.lines.length
     this.speaking = true
     this.phaseMs = COUPLE_BUBBLE_MS

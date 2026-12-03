@@ -81,15 +81,18 @@ export class SpeechBubble {
   /**
    * 말풍선을 띄우고 처음부터 한 글자씩.
    * @param size 캐릭터 화면 크기 (줄바꿈 폭의 기준, 하객과 같은 값)
+   * @param zoom 글자·여백을 이만큼 키운다 (폰에서 하객보다 크게 그리는 신랑·신부). 하객은 1
    */
-  show(message: string, size: number) {
+  show(message: string, size: number, zoom = 1) {
     if (!art) throw new Error('loadBubbleArt() 를 먼저 불러야 해요')
     this.view.removeChildren().forEach((c) => c.destroy())
 
     // 폰(375px)에서 11px, PC(540px)에서 15px
     const wide = isWideStage(size)
-    const fontSize = wide ? Math.round(Math.min(15, Math.max(12, size * 0.21))) : Math.round(Math.min(12, Math.max(10, size * 0.17)))
-    this.pad = wide ? PAD_WIDE : PAD_PHONE
+    const baseFont = wide ? Math.min(15, Math.max(12, size * 0.21)) : Math.min(12, Math.max(10, size * 0.17))
+    const fontSize = Math.round(baseFont * zoom)
+    const pad = wide ? PAD_WIDE : PAD_PHONE
+    this.pad = { x: Math.round(pad.x * zoom), y: Math.round(pad.y * zoom) }
     // 최대 폭 = 기준 문장(신부 기본 멘트)이 딱 한 줄에 들어가는 폭. 그보다 긴 문장은 줄바꿈
     const style = {
       fontFamily: FONT,
