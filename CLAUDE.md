@@ -11,7 +11,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 - `apps/admin-web` — 관리자 화면. React + Vite. 아직 메뉴 틀만 있다.
 - `packages/api` — `@wedding/api`. 두 앱이 같이 쓰는 API 타입과 호출 함수. 백엔드 응답 record 와 모양이 같아야 한다.
 
-지금 단계: `https://wedding.cwon.dev` 에는 `VITE_COMING_SOON=true` 로 "곧 열려요" 안내 페이지만 배포되어 있다 (청첩장 QR 이 이 주소를 가리킨다).
+지금 단계: 실제 방명록을 `https://wedding.cwon.dev` 에 배포하는 단계 (청첩장 QR 이 이 주소를 가리킨다). 캐릭터 만들기는 개발 중이라 `VITE_CHARACTER_CREATION=open` 이 아니면 "준비 중" 안내만 뜬다.
 실제 방명록은 로컬에서 백엔드(`wedding-backend` 레포, 8080)를 띄워 개발한다.
 구조와 동작 설명: @docs/ARCHITECTURE.md
 
@@ -23,13 +23,12 @@ This file provides guidance to Claude Code when working with code in this reposi
 export PATH="/c/Users/SAMSUNG/AppData/Local/nvm/v24.12.0:$PATH"
 npm ci                     # 의존성 설치 (루트에서 한 번)
 npm run dev:guest          # 하객 화면 http://localhost:5173 (/api, /files 는 8080 으로 프록시)
-npm run dev:soon           # "곧 열려요" 페이지 (--mode coming-soon)
 npm run dev:admin          # 관리자 화면 http://localhost:5174
 npm run build              # 두 앱 모두 tsc + vite build
 npm run build -w guest-web # 하객 화면만
 ```
 
-- 개발 서버는 Bash 가 아니라 `C:\wedding\.claude\launch.json` 의 설정(guest-web, guest-web-coming-soon, admin-web)으로 띄운다.
+- 개발 서버는 Bash 가 아니라 `C:\wedding\.claude\launch.json` 의 설정(guest-web, admin-web)으로 띄운다.
 - **테스트 러너가 없다.** 자동 검사는 `tsc`(빌드에 포함)뿐이다. 화면 동작은 브라우저 미리보기로 직접 확인한다.
   순수 로직(좌표 계산, 상태 → 화면 선택 등)에 테스트가 필요해지면 Vitest 를 붙이고, 그때부터는 테스트를 먼저 쓴다.
 - `VITE_` 로 시작하는 환경변수만 빌드 결과에 들어간다. 비밀 값은 프론트 환경변수에 넣지 않는다 — 누구나 볼 수 있다.

@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview",
-    "dev:soon": "vite --mode coming-soon"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "typescript": "~7.0.2",

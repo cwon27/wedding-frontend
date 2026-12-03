@@ -111,22 +111,15 @@ if (!res.ok) {
 일반 HTML(div 수백 개) 대신 PixiJS 를 쓰는 이유: 캐릭터 수백 명이 동시에 걷고 프레임이 바뀌어도
 그래픽카드(WebGL)로 그려서 휴대폰에서도 부드럽다.
 
-### main.ts: 시작점 ("곧 열려요" / 실제 방명록)
+### main.ts: 시작점
 
 ```ts
-if (import.meta.env.VITE_COMING_SOON === 'true') {
-  import('./comingSoon').then((m) => m.showComingSoon())   // 안내 페이지
-} else {
-  import('./app').then((m) => m.startApp())                // 실제 방명록
-}
+import './style.css'
+import { startApp } from './app'
+void startApp()   // 입장 화면 → 정원
 ```
 
-청첩장 QR 은 방명록이 완성되기 전부터 `https://wedding.cwon.dev` 를 가리킨다.
-그동안은 Vercel 환경변수 `VITE_COMING_SOON=true` 로 안내 페이지(`comingSoon.ts`)를 보여 주고,
-방명록이 준비되면 환경변수만 지우고 다시 배포한다. 주소와 QR 은 바뀌지 않는다.
-
-`import()` 는 동적 import 다. 필요할 때 그 파일을 따로 내려받으므로, 안내 페이지 모드에서는
-PixiJS 같은 무거운 코드(약 270KB)를 받지 않는다. `VITE_` 로 시작하는 환경변수만 빌드할 때 코드에 들어간다.
+(방명록이 완성되기 전에는 Vercel 환경변수 `VITE_COMING_SOON=true` 로 "곧 열려요" 안내 페이지만 배포했었다. 실제 방명록을 배포하면서 지웠다.)
 
 `index.html` 의 `og:*` 메타 태그는 카카오톡 등으로 링크를 보냈을 때 보이는 미리보기(제목, 설명, `public/og.jpg`)다.
 
@@ -332,7 +325,7 @@ python tools/background/make_background.py
 
 | 항목 | 상태 |
 |---|---|
-| "곧 열려요" 안내 페이지 + 청첩장 QR | 완료. `https://wedding.cwon.dev` 에 배포됨 |
+| 청첩장 QR → `https://wedding.cwon.dev` | 완료 (실제 방명록 배포 진행 중, 캐릭터 만들기는 임시 잠금) |
 | 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
 | 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
 | 실패 이유별 화면, 실패 후 다시 만들기 (5번) | 동작 (브라우저 확인, 실패는 DB 값으로 흉내) |
@@ -353,7 +346,6 @@ nvm use 24.12.0
 npm install
 npm run dev:guest   # http://localhost:5173 (백엔드가 8080 에 떠 있어야 함)
 npm run dev:admin   # http://localhost:5174
-npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon 사용)
 ```
 
 브라우저 개발자 도구의 휴대폰 화면 모드로 보는 것을 추천한다.
@@ -366,7 +358,7 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
   - Root Directory = 레포 최상위: `apps/guest-web/dist` 가 보이므로 최상위 `dist` 로 복사한다.
   - Root Directory = `apps/guest-web`: 실행 위치 바로 아래 `./dist` 에 이미 있으므로 복사하지 않는다.
   (지금 Vercel 프로젝트는 `apps/guest-web` 으로 설정되어 있다. 처음엔 최상위 기준으로만 짜서 배포가 두 번 실패했다.)
-- 환경변수 `VITE_COMING_SOON=true` 면 안내 페이지, 없으면 실제 방명록.
+- 환경변수 `VITE_CHARACTER_CREATION=open` 이면 캐릭터 만들기가 열리고, 없으면 "준비 중" 안내만 뜬다. `VITE_KAKAO_MAP_KEY` 는 예식 안내의 카카오 지도.
 - 도메인: `wedding.cwon.dev` (Cloudflare DNS 에서 CNAME 으로 Vercel 에 연결, 프록시는 끔).
 - 백엔드를 배포하면 `vercel.json` 의 rewrites 로 `/api`, `/files` 를 백엔드로 넘길 예정이다
   (브라우저 입장에서 같은 주소라 기기 쿠키가 막히지 않는다).

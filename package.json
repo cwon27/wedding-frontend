@@ -8,8 +8,7 @@
   "scripts": {
     "dev:guest": "npm run dev -w guest-web",
     "dev:admin": "npm run dev -w admin-web",
-    "build": "npm run build -w guest-web && npm run build -w admin-web",
-    "dev:soon": "npm run dev:soon -w guest-web"
+    "build": "npm run build -w guest-web && npm run build -w admin-web"
   },
   "engines": {
     "node": ">=22.12"

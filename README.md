@@ -26,7 +26,6 @@ Node 22.12 이상이 필요하다 (`.nvmrc`: 24.12.0).
 nvm use 24.12.0
 npm install
 npm run dev:guest   # http://localhost:5173
-npm run dev:soon    # "곧 열려요" 안내 페이지 (배포 중인 화면)
 npm run dev:admin   # http://localhost:5174
 ```
 
