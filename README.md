@@ -1,6 +1,6 @@
 # wedding-frontend
 
-도트 웨딩 방명록 프론트엔드. 백엔드는 `wedding-backend` 레포.
+웨딩 방명록 프론트엔드. 백엔드는 `wedding-backend` 레포.
 
 [pixelguestbook.com](https://pixelguestbook.com) 에서 영감을 받아 직접 설계·구현했습니다 (그림, 코드, 폰트는 모두 직접 만들거나 공식 라이선스로 사용).
 

@@ -55,7 +55,7 @@ export default function App() {
       <header className="topbar">
         <h1 className="pixel">
           <img src="/favicon.svg" alt="" />
-          도트 웨딩 방명록
+          웨딩 방명록
         </h1>
         <button className="btn btn-ghost" onClick={logout}>
           <Icon name="logout" />
@@ -120,7 +120,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
         }}
       >
         <img src="/favicon.svg" alt="" />
-        <h1 className="pixel">도트 웨딩 방명록 관리</h1>
+        <h1 className="pixel">웨딩 방명록 관리</h1>
         <p className="hint">관리자 토큰을 입력해 주세요.</p>
         <input
           className="input"

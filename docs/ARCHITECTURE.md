@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T10:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T12:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -12,7 +12,7 @@ sources:
   - { id: vercel-rewrites, resource: ../apps/guest-web/vercel.json, title: Vercel 백엔드 연결 (rewrites) }
 ---
 
-# 도트 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
+# 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
 
 > 전체 구조와 백엔드 설명은 `wedding-backend` 레포의 `docs/ARCHITECTURE.md` 에 있다.
 > 이 문서는 develop 브랜치의 코드를 설명한다. 구조가 바뀌면 함께 고친다 (갱신 시각은 위 `generated.at`, 변경 이력은 `docs/log.md`).

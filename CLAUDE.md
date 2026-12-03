@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working with code in this reposi
 
 ## Status
 
-도트 웨딩 방명록의 프론트엔드. npm workspaces 로 묶인 세 패키지다.
+웨딩 방명록의 프론트엔드. npm workspaces 로 묶인 세 패키지다.
 
 - `apps/guest-web` — 하객 화면. TypeScript + Vite + PixiJS v8. 정원 배경 위를 하객 캐릭터가 걷고 말풍선을 띄운다.
   캐릭터 만들기 창(`ui/createCharacter.ts`)은 HTML 이다.
