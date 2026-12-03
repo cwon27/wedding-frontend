@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 날짜를 맨 위로, 이름 18px. 3장 — 이름표 테두리를 반투명 3px 로.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 크기 키움(캐릭터 128px), 메뉴 hover 를 왼쪽 이동으로. 3장 — 이름표 검은 테두리.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 방명록 목록 메뉴, 메뉴·하단 버튼 hover, 입장 화면 덩어리 위로. 3장 — 이름표 16px 고정(`NAME_STYLE`), 신랑·신부 간격.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 대화상자도 폰 무대 안에. 3장 — 신랑·신부 프레임 120ms → 160ms.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 신랑·신부 애니메이션, 폰 크기 무대(540px, PC 에서 둥근 모서리) 안으로 이동, 선물 문구 18px. 3장 — 신랑·신부 자리를 가깝게.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 단상 위 신랑·신부 대기 애니메이션(`scene/couple.ts`, `COUPLE_SPOTS`).

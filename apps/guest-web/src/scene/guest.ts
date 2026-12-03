@@ -21,6 +21,19 @@ const WAITING_TEXT = '입장 대기 중...'
 export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
 
 /**
+ * 이름표: 입장 화면의 이름(.intro-hero figcaption)과 같은 모양 — 16px, 보통 굵기, 흰 글씨.
+ * 캐릭터 크기에 따라 키우지 않는다 (PC 에서 너무 커 보였다). 밝은 바닥에서도 읽히게 검은 테두리를 두른다.
+ */
+export const NAME_STYLE = {
+  fontFamily: FONT,
+  fontSize: 16,
+  fill: '#ffffff',
+  // 밝은 단상·꽃 위에서도 읽히게 반투명 검은 테두리 + 아래 그림자 (4px 불투명은 너무 또렷했다)
+  stroke: { color: '#000000', width: 3, alpha: 0.6, join: 'round' as const },
+  dropShadow: { color: '#000000', alpha: 0.6, blur: 1, distance: 1, angle: Math.PI / 2 },
+}
+
+/**
  * 하객 캐릭터 1명: 걷기 애니메이션 + 이름표 + 말풍선.
  * 위치는 배경 원본 좌표로 들고 있다가 그릴 때 화면 배율을 곱한다 (화면 크기가 바뀌어도 자리 유지).
  *
@@ -67,7 +80,7 @@ export class GuestSprite {
 
     this.nameTag = new Text({
       text: data.name ?? '',
-      style: { fontFamily: FONT, fontWeight: '700', fill: '#ffffff', stroke: { color: '#000000', width: 3 } },
+      style: NAME_STYLE,
     })
     this.nameTag.anchor.set(0.5, 0)
 
@@ -123,7 +136,6 @@ export class GuestSprite {
     this.size = size
     const frameScale = size / this.frames[0][0].height
     this.body.scale.set(this.body.scale.x < 0 ? -frameScale : frameScale, frameScale)
-    this.nameTag.style.fontSize = Math.max(10, Math.round(size * 0.2))
     this.nameTag.y = 2
     this.bubble.y = -size - 4
   }

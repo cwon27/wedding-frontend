@@ -2,7 +2,7 @@ import { AnimatedSprite, Assets, Container, Rectangle, Text, Texture } from 'pix
 import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
 import { COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
-import { FONT } from './guest'
+import { NAME_STYLE } from './guest'
 
 /** 대기 애니메이션 시트: 4열 x 3행 = 12프레임, 왼쪽 위부터 오른쪽으로 읽는다 (tools/character-art 의 sheet 변환 결과) */
 const COLUMNS = 4
@@ -46,7 +46,6 @@ export class CoupleLayer {
     for (const p of this.people) {
       if (size !== this.size) {
         p.sprite.scale.set(size / p.frameHeight)
-        p.nameTag.style.fontSize = Math.max(10, Math.round(size * 0.2))
       }
       p.sprite.x = p.nameTag.x = Math.round(p.spot.x * scale)
       p.sprite.y = Math.round(p.spot.y * scale)
@@ -73,7 +72,7 @@ function person(sheet: Texture, name: string, spot: { x: number; y: number }, st
 
   const nameTag = new Text({
     text: name,
-    style: { fontFamily: FONT, fontWeight: '700', fill: '#ffffff', stroke: { color: '#000000', width: 3 } },
+    style: NAME_STYLE,
   })
   nameTag.anchor.set(0.5, 0)
   return { sprite, nameTag, frameHeight: h, spot }

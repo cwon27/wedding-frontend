@@ -59,6 +59,14 @@ body {
   cursor: pointer;
 }
 
+/* 마우스를 올리면 바탕을 살짝 밝게, 테두리를 또렷하게. 터치 기기는 hover 가 눌린 채 남아서 제외 */
+@media (hover: hover) {
+  .pixel-button:hover:not(:disabled) {
+    border-color: #ffffff;
+    background: rgb(60 54 68 / 0.6);
+  }
+}
+
 .pixel-button:active:not(:disabled) {
   background: rgb(20 18 24 / 0.75);
 }
@@ -87,9 +95,20 @@ body {
   gap: 8px;
 }
 
+/* 펼쳐진 메뉴 항목은 오른쪽 정렬로 세로로 쌓는다 */
+.menu-items {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.menu-items[hidden] {
+  display: none;
+}
+
 .menu-button {
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   border: 1px solid rgb(255 255 255 / 0.6);
   border-radius: 50%;
   background: rgb(20 18 24 / 0.55);
@@ -97,12 +116,12 @@ body {
   -webkit-backdrop-filter: blur(6px);
   color: #ffffff;
   font: inherit;
-  font-size: 22px;
+  font-size: 25px;
   cursor: pointer;
 }
 
 .menu-item {
-  padding: 10px 16px;
+  padding: 12px 20px;
   border: 1px solid rgb(255 255 255 / 0.6);
   border-radius: 999px;
   background: rgb(20 18 24 / 0.55);
@@ -110,7 +129,23 @@ body {
   -webkit-backdrop-filter: blur(6px);
   color: #ffffff;
   font: inherit;
+  font-size: 17px; /* font: inherit 뒤에 둬야 덮어쓰이지 않는다 */
   cursor: pointer;
+  transition: translate 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+/* 메뉴 항목: 마우스를 올리면 살짝 떠오르며 밝아진다 */
+@media (hover: hover) {
+  .menu-button:hover {
+    border-color: #ffffff;
+    background: rgb(70 62 80 / 0.75);
+  }
+
+  .menu-item:hover {
+    translate: -3px 0; /* 왼쪽으로 살짝 */
+    border-color: #ffffff;
+    background: rgb(70 62 80 / 0.75);
+  }
 }
 
 /* 입장 화면 (#app 안에 들어가 폰 크기 무대와 같은 크기) */
@@ -148,8 +183,11 @@ body {
 }
 
 .intro-date {
-  margin: 0 0 64px; /* 캐릭터와 조금 더 떨어지게 위로 */
-  font-size: 18px;
+  /* 맨 아래 선물 문구처럼 화면 위쪽에 따로 고정 (가운데 덩어리와 상관없이) */
+  position: absolute;
+  top: calc(56px + env(safe-area-inset-top));
+  margin: 0;
+  font-size: 22px;
   letter-spacing: 1px;
 }
 
@@ -157,7 +195,18 @@ body {
   position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 18px;
+  gap: 0; /* 칸(128px) 안에 좌우 여백이 있어서 칸끼리는 붙여야 두 사람이 가까워 보인다 */
+}
+
+/* 하트·신랑·신부 ~ 입장 버튼 덩어리 위치 미세 조정 (버튼은 캐릭터보다 12px 아래로 밀어 간격을 둔다).
+   translate 는 자리를 차지하지 않아 날짜 위치는 그대로다 */
+.intro-couple {
+  translate: 0 16px;
+}
+
+.intro-loading,
+.intro-enter {
+  translate: 0 28px;
 }
 
 .intro-hero {
@@ -168,18 +217,23 @@ body {
 }
 
 /* 대기 애니메이션 시트(4x3)를 배경으로 깔고 intro.ts 가 120ms 마다 background-position 을 옮긴다 */
+/* 이름: 입장 화면에서는 정원 이름표(16px)보다 조금 크게 */
+.intro-hero figcaption {
+  margin-top: 5px;
+  font-size: 18px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+
+/* 칸 크기(width, height, background-size)는 intro.ts 의 HERO_SIZE 로 정한다 */
 .intro-hero-sprite {
-  width: 96px;
-  height: 96px;
-  background-size: 384px 288px; /* 시트 768x576 의 절반 = 칸 96px */
   background-repeat: no-repeat;
 }
 
 .intro-heart {
   position: absolute;
-  top: -30px;
+  top: -40px;
   left: 50%;
-  width: 30px;
+  width: 38px;
   translate: -50% 0;
   animation: heart-bounce 1.2s ease-in-out infinite;
 }
@@ -191,7 +245,9 @@ body {
 }
 
 .intro-enter {
-  min-width: 240px;
+  min-width: 280px;
+  padding: 15px 12px;
+  font-size: 17px;
 }
 
 /* 입장 화면 로딩: 빙글 도는 원 + 돌아가는 문구 (버튼과 같은 자리) */
@@ -212,7 +268,7 @@ body {
 
 .intro-loading-text {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 /* 맨 아래 선물 문구 */
@@ -694,4 +750,43 @@ body {
 
 .panel .button-row button {
   margin-top: 0;
+}
+
+/* 방명록 목록 */
+.guest-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guest-entry {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: #24212a;
+}
+
+.guest-entry img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.guest-name {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.guest-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }

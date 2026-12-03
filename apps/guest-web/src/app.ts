@@ -16,6 +16,7 @@ import { enableVerticalScroll } from './scene/scroll'
 import { createCharacterDialog } from './ui/createCharacter'
 import { h } from './ui/dom'
 import { createGallery } from './ui/gallery'
+import { createGuestList } from './ui/guestList'
 import { showIntro } from './ui/intro'
 import { createWeddingInfo } from './ui/weddingInfo'
 
@@ -100,17 +101,21 @@ export async function startApp() {
   })
   void dialog.resume()
   const gallery = createGallery(api)
+  const guestList = createGuestList(api)
   const weddingInfo = createWeddingInfo(api)
 
-  // 오른쪽 위 메뉴: 누르면 웨딩 갤러리 버튼이 펼쳐진다 (방명록 목록은 나중에 추가)
+  // 오른쪽 위 메뉴: 누르면 방명록 목록, 웨딩 갤러리 버튼이 펼쳐진다
   const menuItems = h('div', { class: 'menu-items', hidden: true })
-  const galleryButton = h('button', { type: 'button', class: 'menu-item' }, '📷 웨딩 갤러리')
-  galleryButton.addEventListener('click', () => {
-    menuItems.hidden = true
-    menuButton.textContent = '☰'
-    void gallery.open()
-  })
-  menuItems.append(galleryButton)
+  const menuItem = (label: string, open: () => Promise<void>) => {
+    const button = h('button', { type: 'button', class: 'menu-item' }, label)
+    button.addEventListener('click', () => {
+      menuItems.hidden = true
+      menuButton.textContent = '☰'
+      void open()
+    })
+    return button
+  }
+  menuItems.append(menuItem('📖 방명록 목록', guestList.open), menuItem('📷 웨딩 갤러리', gallery.open))
   const menuButton = h('button', { type: 'button', class: 'menu-button', 'aria-label': '메뉴' }, '☰')
   menuButton.addEventListener('click', () => {
     menuItems.hidden = !menuItems.hidden

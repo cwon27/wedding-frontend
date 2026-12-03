@@ -4,10 +4,11 @@ import brideSheetUrl from '../assets/couple/bride-idle.webp'
 import { COUPLE_FRAME_MS } from '../config'
 import { h } from './dom'
 
-/** 대기 애니메이션 시트: 4열 x 3행, 칸을 화면에서 96px 로 보여 준다 (style.css 의 .intro-hero-sprite) */
+/** 대기 애니메이션 시트: 4열 x 3행 (원본 칸 192px). 입장 화면에서는 칸을 HERO_SIZE 로 보여 준다 */
 const SHEET_COLUMNS = 4
 const SHEET_FRAMES = 12
-const HERO_SIZE = 96
+const SHEET_ROWS = 3
+const HERO_SIZE = 128
 
 /**
  * 입장 화면: 흐리게 깐 식장 배경 위에 예식 날짜, 신랑·신부 캐릭터와 하트, 이름, 입장 버튼.
@@ -78,6 +79,9 @@ export function showIntro(info: GuestbookInfo | null) {
 function hero(sheetUrl: string, name: string, startFrame: number) {
   const sprite = h('div', { class: 'intro-hero-sprite', role: 'img', 'aria-label': name })
   sprite.style.backgroundImage = `url(${sheetUrl})`
+  sprite.style.width = sprite.style.height = `${HERO_SIZE}px`
+  // 시트 전체를 칸 HERO_SIZE 기준으로 줄여 깔고, 보여 줄 칸만 background-position 으로 고른다
+  sprite.style.backgroundSize = `${HERO_SIZE * SHEET_COLUMNS}px ${HERO_SIZE * SHEET_ROWS}px`
   let frame = startFrame
   const show = () => {
     const x = (frame % SHEET_COLUMNS) * HERO_SIZE
