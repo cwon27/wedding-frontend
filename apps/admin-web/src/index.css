@@ -207,3 +207,59 @@ main p {
   object-fit: cover;
   border-radius: 8px;
 }
+
+/* 하객 캐릭터 목록 */
+.characters {
+  display: grid;
+  gap: 8px;
+  max-width: 720px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.characters li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.characters li.is-hidden {
+  opacity: 0.5; /* 숨긴 캐릭터는 흐리게 */
+}
+
+.characters img,
+.characters .no-image {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.characters p {
+  margin: 0;
+}
+
+.character-name {
+  font-weight: 700;
+}
+
+.character-message {
+  margin-top: 2px !important;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 400;
+}

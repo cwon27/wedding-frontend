@@ -21,7 +21,7 @@ export interface Character {
   status: CharacterStatus
   imageUrl: string | null // 정지 이미지 (선택한 후보)
   sprite: SpriteSheet | null
-  hidden: boolean // 관리자가 숨김 처리
+  hidden: boolean // 관리자가 숨김 처리. 하객 화면 목록에서는 숨긴 캐릭터의 name·dialogue·imageUrl·sprite 가 null 로 온다
   createdAt: string
 }
 

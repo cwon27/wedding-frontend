@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-03T06:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T01:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -90,6 +90,8 @@ if (!res.ok) {
 ```
 
 - `credentials: 'include'`: 기기 ID 쿠키를 같이 보낸다. 없으면 서버가 매번 새 기기로 본다.
+- **기기 ID 사본**: 하객용 클라이언트는 응답 헤더 `X-Device-Id` 를 localStorage(`wg_device`)에 보관하고 매 요청에 같은 헤더로 보낸다.
+  하객이 쿠키만 지우면 서버가 이 사본으로 같은 기기 ID 를 되살려 캐릭터를 또 만들 수 없다. localStorage 가 막힌 브라우저에서는 쿠키만으로 동작한다.
 - 백엔드 오류는 `{ code, message }` 형식이라, 화면은 `code` 로 분기하고 `message` 를 그대로 보여 준다.
 
 ---
@@ -444,4 +446,4 @@ PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려�
 카카오 지도(`VITE_KAKAO_MAP_KEY` 가 있을 때만 SDK 를 불러와 주소 → 좌표 → 마커), 오시는 길, 접히는 계좌 목록(`details`)과 복사 버튼.
 
 **관리자 화면 (`admin-web`)**: 서버 `.env` 의 `ADMIN_TOKEN` 을 입력해 들어간다 (이 브라우저에 기억, 401 이면 다시 입력).
-현황(캐릭터 수/200), 예식 정보 입력(신랑·신부 말풍선 멘트 각 1개, 40자 포함), 웨딩 갤러리(긴 변 1600px JPEG 로 줄여 올림, 최대 20장). 개발 서버는 `/api`, `/files` 를 8080 으로 프록시한다.
+현황(캐릭터 수/200), 예식 정보 입력(신랑·신부 말풍선 멘트 각 1개, 40자 포함), **하객 캐릭터**(숨긴 것 포함 최신순, 숨기기 / 다시 보이기 — 하객 화면은 10초 안에 반영), 웨딩 갤러리(긴 변 1600px JPEG 로 줄여 올림, 최대 20장). 개발 서버는 `/api`, `/files` 를 8080 으로 프록시한다.

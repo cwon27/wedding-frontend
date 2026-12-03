@@ -6,6 +6,10 @@ type: Log
 
 <!-- 최신 날짜가 위. 한 줄에 무엇을, 어느 문서에, 근거가 무엇인지. -->
 
+## 2026-12-04
+
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 2·10장 — 기기 ID localStorage 사본, 관리자 하객 캐릭터 숨기기.
+
 ## 2026-12-03
 
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 신랑을 누르면 방명록 목록, 신랑 기본 멘트 변경 (사진 찍기 기능은 보류).

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, COUPLE_DEFAULT_MESSAGES, COUPLE_MESSAGE_MAX_LENGTH, createAdminClient, type Account, type AdminClient, type AdminStatus, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
+import { ApiError, COUPLE_DEFAULT_MESSAGES, COUPLE_MESSAGE_MAX_LENGTH, createAdminClient, type Account, type AdminClient, type AdminStatus, type Character, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
 
 const TOKEN_KEY = 'wedding-admin-token'
 
@@ -26,6 +26,7 @@ const MENUS = [
   { id: 'status', label: '현황' },
   { id: 'info', label: '예식 정보' },
   { id: 'gallery', label: '웨딩 갤러리' },
+  { id: 'characters', label: '하객 캐릭터' },
 ] as const
 type MenuId = (typeof MENUS)[number]['id']
 
@@ -63,6 +64,7 @@ export default function App() {
         {current === 'status' && <StatusPage api={api} onUnauthorized={logout} />}
         {current === 'info' && <InfoPage api={api} />}
         {current === 'gallery' && <GalleryPage api={api} />}
+        {current === 'characters' && <CharactersPage api={api} />}
       </main>
     </div>
   )
@@ -295,6 +297,76 @@ function GalleryPage({ api }: { api: AdminClient }) {
           </figure>
         ))}
       </div>
+    </>
+  )
+}
+
+/** 하객 캐릭터 상태 → 관리자에게 보여 줄 말 */
+const STATUS_LABEL: Record<Character['status'], string> = {
+  pending_candidates: '후보 만드는 중',
+  choosing: '후보 고르는 중',
+  pending_sprite: '입장 대기 중',
+  complete: '정원에 있음',
+  failed: '만들기 실패',
+}
+
+/**
+ * 하객 캐릭터 목록과 숨기기. 부적절한 이름·메시지나 같은 사람의 중복 캐릭터를 정원과 방명록 목록에서 뺀다.
+ * 숨겨도 지워지지 않아서 "다시 보이기" 로 되돌릴 수 있다. 하객 화면은 10초 안에 반영된다.
+ * 하객이 쓴 이름·메시지는 React 가 글자로만 넣는다 (HTML 로 해석하지 않음).
+ */
+function CharactersPage({ api }: { api: AdminClient }) {
+  const [list, setList] = useState<Character[] | null>(null)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+
+  useEffect(() => {
+    api.getCharacters().then(setList, (e) => setMessage(errorText(e)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const toggle = async (c: Character) => {
+    if (!c.hidden && !window.confirm(`"${c.name ?? '(이름 없음)'}" 캐릭터를 숨길까요? 정원과 방명록 목록에서 사라져요.`)) return
+    setBusy(c.id)
+    try {
+      const updated = await api.setCharacterHidden(c.id, !c.hidden)
+      setList((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? null)
+      setMessage('')
+    } catch (e) {
+      setMessage(errorText(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (!list) return <p className="hint">{message || '불러오는 중...'}</p>
+  const hiddenCount = list.filter((c) => c.hidden).length
+
+  return (
+    <>
+      <h2>
+        하객 캐릭터 ({list.length}명{hiddenCount ? `, 숨김 ${hiddenCount}` : ''})
+      </h2>
+      <p className="hint">숨겨도 하객 수(200명 상한)에는 그대로 들어가요. 숨긴 캐릭터는 다시 보이게 할 수 있어요.</p>
+      {message && <p className="error">{message}</p>}
+      {list.length === 0 && <p className="hint">아직 하객 캐릭터가 없어요.</p>}
+      <ul className="characters">
+        {list.map((c) => (
+          <li key={c.id} className={c.hidden ? 'is-hidden' : undefined}>
+            {c.imageUrl ? <img src={c.imageUrl} alt="" /> : <span className="no-image" />}
+            <div>
+              <p className="character-name">
+                {c.name ?? '(아직 이름 없음)'} <span className="badge">{c.hidden ? '숨김' : STATUS_LABEL[c.status]}</span>
+              </p>
+              {c.dialogue && <p className="character-message">{c.dialogue}</p>}
+              <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>
+            </div>
+            <button disabled={busy === c.id} onClick={() => toggle(c)}>
+              {c.hidden ? '다시 보이기' : '숨기기'}
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

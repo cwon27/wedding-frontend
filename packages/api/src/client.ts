@@ -1,4 +1,4 @@
-import type { AdminStatus, CharacterSyncResponse, GalleryPhoto, GuestbookInfo, MyCharacter } from './types'
+import type { AdminStatus, Character, CharacterSyncResponse, GalleryPhoto, GuestbookInfo, MyCharacter } from './types'
 
 /** 백엔드 오류. code 로 분기하고 message 는 화면에 그대로 보여줘도 된다 */
 export class ApiError extends Error {
@@ -12,14 +12,45 @@ export class ApiError extends Error {
   }
 }
 
+/** 기기 ID 사본을 주고받는 헤더 (백엔드 DeviceIdFilter.HEADER) */
+const DEVICE_HEADER = 'X-Device-Id'
+/** 기기 ID 사본을 보관하는 localStorage 키 */
+const DEVICE_STORAGE_KEY = 'wg_device'
+
+/** localStorage 는 막혀 있을 수 있다 (사파리 개인정보 보호 모드 등). 못 쓰면 쿠키만으로 동작한다 */
+function readSavedDeviceId(): string | null {
+  try {
+    return localStorage.getItem(DEVICE_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function saveDeviceId(id: string) {
+  try {
+    localStorage.setItem(DEVICE_STORAGE_KEY, id)
+  } catch {
+    // 저장 못 해도 쿠키로는 동작한다
+  }
+}
+
 /**
  * 백엔드 API 클라이언트.
  * 기기 ID 쿠키가 함께 전송되도록 credentials: 'include' 를 쓴다.
  * baseUrl 이 '' 이면 같은 주소로 요청한다 (개발: Vite 프록시, 배포: Vercel rewrites 로 백엔드에 연결).
+ *
+ * 기기 ID 사본: 서버가 응답 헤더로 알려 준 기기 ID 를 localStorage 에 보관하고, 매 요청에 같은 헤더로 보낸다.
+ * 하객이 쿠키만 지운 경우 서버가 이 사본으로 같은 기기 ID 를 되살려서, 캐릭터를 또 만들 수 없게 한다.
+ * (쿠키가 있으면 서버는 쿠키를 쓴다. 사이트 데이터를 통째로 지우거나 시크릿 모드면 사본도 없어서 막을 수 없다)
  */
 export function createApiClient(baseUrl = '') {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init })
+    const headers = new Headers(init?.headers)
+    const saved = readSavedDeviceId()
+    if (saved) headers.set(DEVICE_HEADER, saved)
+    const res = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init, headers })
+    const current = res.headers.get(DEVICE_HEADER)
+    if (current && current !== saved) saveDeviceId(current)
     if (!res.ok) {
       const body = await res.json().catch(() => null)
       throw new ApiError(res.status, body?.code ?? 'UNKNOWN', body?.message ?? '잠시 후 다시 시도해 주세요.')
@@ -108,6 +139,15 @@ export function createAdminClient(token: string, baseUrl = '') {
       return request<GalleryPhoto>('/api/admin/gallery', { method: 'POST', body: form })
     },
     deletePhoto: (id: number) => request<void>(`/api/admin/gallery/${id}`, { method: 'DELETE' }),
+    /** 하객 캐릭터 전부 (숨긴 것 포함, 최신순). 숨긴 것도 이름·메시지가 그대로 온다 */
+    getCharacters: () => request<Character[]>('/api/admin/characters'),
+    /** 숨기기 / 다시 보이기. 하객 화면은 10초 안에 정원에서 빼거나 다시 넣는다 */
+    setCharacterHidden: (id: string, hidden: boolean) =>
+      request<Character>(`/api/admin/characters/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden }),
+      }),
   }
 }
 
