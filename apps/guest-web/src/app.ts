@@ -4,6 +4,7 @@ import { enableAutoReload } from './autoReload'
 import {
   BACKGROUND_SOURCE_WIDTH,
   CHARACTER_SIZE_RATIO,
+  COUPLE_FIRST_TALK_MS,
   GUESTS_PER_REPEAT,
   MIN_BACKGROUND_REPEATS,
   SYNC_INTERVAL_MS,
@@ -143,6 +144,7 @@ export async function startApp() {
   const bottomBar = root.querySelector<HTMLElement>('.bottom-bar')!
   bottomBar.style.opacity = '0' // 입장 화면 뒤에서 먼저 보이지 않게
   intro.ready(() => {
+    couple.startTalking(COUPLE_FIRST_TALK_MS) // 들어오고 2초 뒤 신랑부터 말하기 시작
     bottomBar.style.opacity = ''
     bottomBar.classList.add('is-entering')
     bottomBar.addEventListener('animationend', () => bottomBar.classList.remove('is-entering'), { once: true })

@@ -12,25 +12,19 @@ const HERO_SIZE = 128
 
 /**
  * 입장 화면: 흐리게 깐 식장 배경 위에 예식 날짜, 신랑·신부 캐릭터와 하트, 이름, 입장 버튼.
- * 정원(배경, 하객 캐릭터)을 뒤에서 불러오는 동안 버튼 자리에 로딩 표시를 두고, 돌아가는 로딩과 문구를 두고, 준비되면 "축하하러 들어가기" 버튼으로 바꾼다.
+ * 정원(배경, 하객 캐릭터)을 뒤에서 불러오는 동안 버튼 자리에 빙글 도는 로딩과 문구 하나를 두고, 준비되면 "축하하러 들어가기" 버튼으로 바꾼다.
  */
-/** 정원을 불러오는 동안 돌아가며 보여 줄 문구 */
-const LOADING_MESSAGES = [
-  '촛불을 하나씩 켜고 있어요...',
-  '꽃길을 마지막으로 다듬고 있어요...',
-  '신부가 부케를 고르고 있어요...',
-  '하객분들 자리를 안내하고 있어요...',
-]
-const MESSAGE_INTERVAL_MS = 1800
+/** 정원을 불러오는 동안 보여 줄 문구 */
+const LOADING_MESSAGE = '꽃길을 마지막으로 다듬고 있어요...'
 
 export function showIntro(info: GuestbookInfo | null) {
-  const message = h('p', { class: 'intro-loading-text' }, LOADING_MESSAGES[0])
-  const loading = h('div', { class: 'intro-loading', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), message)
-  let i = 0
-  const timer = window.setInterval(() => {
-    i = (i + 1) % LOADING_MESSAGES.length
-    message.textContent = LOADING_MESSAGES[i]
-  }, MESSAGE_INTERVAL_MS)
+  // 정원이 준비될 때까지 빙글 도는 원 + 문구 하나. 준비되면 바로 입장 버튼으로 바뀐다
+  const loading = h(
+    'div',
+    { class: 'intro-loading', role: 'status' },
+    h('span', { class: 'spinner', 'aria-hidden': 'true' }),
+    h('p', { class: 'intro-loading-text' }, LOADING_MESSAGE),
+  )
 
   // 정원 단상과 같은 대기 애니메이션. 신부는 반 바퀴 늦게 시작해 둘이 똑같이 움직이지 않게
   const groom = hero(groomSheetUrl, info?.groomName ?? '신랑', 0)
@@ -62,7 +56,6 @@ export function showIntro(info: GuestbookInfo | null) {
   return {
     /** 정원이 준비되면 로딩(빙글 + 문구)을 입장 버튼으로 바꾼다. 누르면 입장 화면이 사라진다 */
     ready(onEnter: () => void) {
-      window.clearInterval(timer)
       const button = h('button', { type: 'button', class: 'pixel-button intro-enter' }, '축하하러 들어가기')
       loading.replaceWith(button)
       button.addEventListener('click', () => {

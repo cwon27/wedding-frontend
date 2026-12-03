@@ -38,6 +38,8 @@ export const COUPLE_FRAME_MS = 160
 /** 신랑·신부 말풍선: 한 번 떠 있는 시간과, 다음 사람이 말하기 전 쉬는 시간. 두 사람이 번갈아 말해 겹치지 않는다 */
 export const COUPLE_BUBBLE_MS = 4000
 export const COUPLE_BUBBLE_GAP_MS = 1500
+/** 입장하고 이만큼 지나서 신랑이 처음 말한다 */
+export const COUPLE_FIRST_TALK_MS = 1500
 
 /** 캔버스 글자(이름표, 말풍선) 폰트. 화면 전체와 같은 픽셀 폰트 (index.html 에서 불러온다) */
 export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']

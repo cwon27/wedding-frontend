@@ -1,6 +1,7 @@
 import { Assets, Container, NineSliceSprite, Sprite, Text, type Texture } from 'pixi.js'
 import bodyUrl from '../assets/ui/bubble-body.png'
 import tailUrl from '../assets/ui/bubble-tail.png'
+import { COUPLE_DEFAULT_MESSAGES } from '@wedding/api'
 import { FONT } from '../config'
 
 /**
@@ -24,6 +25,24 @@ const PAD_Y = 9
 /** 한 글자 나오는 간격 */
 const TYPE_MS = 45
 const TEXT_COLOR = '#222222'
+
+/**
+ * 말풍선 최대 폭의 기준 문장. 이 문장이 딱 한 줄에 들어가는 폭이 최대이고, 더 긴 문장은 다음 줄로 넘어간다.
+ * 글자 크기가 화면에 따라 달라서 숫자 대신 문장으로 정하고, 글자 크기마다 한 번만 재 둔다
+ */
+const MAX_WIDTH_SAMPLE = COUPLE_DEFAULT_MESSAGES.bride
+const maxWidthByFontSize = new Map<number, number>()
+
+function maxTextWidth(style: { fontFamily: string[]; fontSize: number }) {
+  let width = maxWidthByFontSize.get(style.fontSize)
+  if (width === undefined) {
+    const probe = new Text({ text: MAX_WIDTH_SAMPLE, style })
+    width = Math.ceil(probe.width)
+    probe.destroy()
+    maxWidthByFontSize.set(style.fontSize, width)
+  }
+  return width
+}
 
 let art: { body: Texture; tail: Texture } | null = null
 
@@ -61,8 +80,15 @@ export class SpeechBubble {
     this.view.removeChildren().forEach((c) => c.destroy())
 
     const fontSize = Math.round(Math.min(15, Math.max(12, size * 0.21)))
-    // 웬만한 문장은 한 줄에 들어가게 넓게. 아주 길면 줄바꿈 (예시 방명록도 한 줄짜리가 대부분)
-    const style = { fontFamily: FONT, fontSize, fill: TEXT_COLOR, wordWrap: true, wordWrapWidth: size * 3.6, breakWords: true }
+    // 최대 폭 = 기준 문장(신부 기본 멘트)이 딱 한 줄에 들어가는 폭. 그보다 긴 문장은 줄바꿈
+    const style = {
+      fontFamily: FONT,
+      fontSize,
+      fill: TEXT_COLOR,
+      wordWrap: true,
+      wordWrapWidth: maxTextWidth({ fontFamily: FONT, fontSize }) + 1, // +1: 소수점 반올림으로 기준 문장이 넘어가지 않게
+      breakWords: true,
+    }
     this.text = new Text({ text: '', style })
     this.body = new NineSliceSprite({ texture: art.body, leftWidth: SLICE, topHeight: SLICE, rightWidth: SLICE, bottomHeight: SLICE })
     this.body.scale.set(PIXEL)

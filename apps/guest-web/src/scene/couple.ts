@@ -44,6 +44,8 @@ export class CoupleLayer {
   private readonly people: Person[]
   private size = 0
 
+  /** 입장하기 전에는 말하지 않는다 (입장 화면 뒤에서 이미 말하고 있으면 들어오자마자 말풍선이 떠 있다) */
+  private talking = false
   /** 말풍선 순서: 신랑 → 신부 → 신랑 … 한 명씩만 말해서 겹치지 않는다 */
   private speaker = 0
   private speaking = false
@@ -82,8 +84,18 @@ export class CoupleLayer {
     this.size = size
   }
 
+  /** 입장했을 때 부른다: delayMs 뒤에 신랑부터 말하기 시작 */
+  startTalking(delayMs: number) {
+    this.people.forEach((p) => p.bubble.hide())
+    this.speaker = 0
+    this.speaking = false
+    this.phaseMs = delayMs
+    this.talking = true
+  }
+
   /** 말하기(COUPLE_BUBBLE_MS) → 쉬기(COUPLE_BUBBLE_GAP_MS) → 다음 사람 말하기 … */
   private talk(dtMs: number, size: number) {
+    if (!this.talking) return
     this.phaseMs -= dtMs
     if (this.phaseMs > 0) return
 

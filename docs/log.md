@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 로딩 문구를 하나로, 정원이 준비되면 바로 버튼 (최소 로딩 시간 제거).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·10장 — 신랑·신부는 입장 2초 뒤부터 말하기, 로딩 문구 3개가 다 나올 때까지 로딩 유지.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 말풍선 최대 폭을 신부 기본 멘트 한 줄 폭으로.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 신랑·신부가 로딩→버튼 때 움직이던 문제(고정 높이 칸), 입장 시 아래 버튼 서서히.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 버튼이 0.7초 서서히 나타나게.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 5분 넘게 떠나 있다 돌아오면·그래픽이 끊기면 자동 새로고침 (`autoReload.ts`).
