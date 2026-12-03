@@ -29,9 +29,20 @@ export function createWeddingInfo(api: ApiClient) {
         const copy = copyButton('copy-address', '예식 장소 주소 복사', info.venueAddress)
         place.push(h('p', { class: 'info-address' }, h('span', {}, info.venueAddress, copy)))
         if (KAKAO_KEY) {
+          // 지도 위를 덮는 투명 링크: 누르면 카카오맵(웹, 앱이 있으면 앱으로 열기 안내)으로 간다.
+          // 좌표를 받기 전에는 주소 검색 링크, 받은 뒤에는 장소 핀 링크로 바꾼다
           const map = h('div', { class: 'info-map' })
-          place.push(map)
-          void drawMap(map, info.venueAddress, info.venueName ?? info.venueAddress)
+          const link = h(
+            'a',
+            { class: 'info-map-link', href: kakaoMapSearchUrl(info.venueAddress), target: '_blank', rel: 'noopener', 'aria-label': '카카오맵에서 크게 보기' },
+            h('span', { class: 'info-map-hint' }, '카카오맵에서 보기 ›'),
+          )
+          const wrap = h('div', { class: 'info-map-wrap' }, map, link)
+          place.push(wrap)
+          void drawMap(map, info.venueAddress, info.venueName ?? info.venueAddress).then((position) => {
+            if (position) link.href = kakaoMapPinUrl(info.venueName ?? info.venueAddress!, position)
+            else wrap.remove() // 지도를 못 그리면 칸째로 뺀다 (주소와 복사 버튼은 남는다)
+          })
         }
       }
       sections.push(section('예식 장소', ...place))
@@ -119,19 +130,44 @@ function loadKakao(): Promise<any> {
   return kakaoReady
 }
 
-async function drawMap(el: HTMLElement, address: string, label: string) {
+/** 지도를 그리고 장소 좌표를 돌려준다. 못 그리면 null */
+async function drawMap(el: HTMLElement, address: string, label: string): Promise<{ lat: number; lng: number } | null> {
   try {
     const kakao = await loadKakao()
-    new kakao.maps.services.Geocoder().addressSearch(address, (result: any[], status: string) => {
-      if (status !== kakao.maps.services.Status.OK || !result.length) {
-        el.remove()
-        return
-      }
-      const position = new kakao.maps.LatLng(Number(result[0].y), Number(result[0].x))
-      const map = new kakao.maps.Map(el, { center: position, level: 3 })
-      new kakao.maps.Marker({ map, position, title: label })
+    return await new Promise((resolve) => {
+      new kakao.maps.services.Geocoder().addressSearch(address, (result: any[], status: string) => {
+        if (status !== kakao.maps.services.Status.OK || !result.length) return resolve(null)
+        const lat = Number(result[0].y)
+        const lng = Number(result[0].x)
+        const position = new kakao.maps.LatLng(lat, lng)
+        // 작은 미리보기 지도라 끌기·확대는 끈다 (누르면 카카오맵으로 크게 보는 방식)
+        const map = new kakao.maps.Map(el, { center: position, level: 3, draggable: false, scrollwheel: false, disableDoubleClickZoom: true })
+        new kakao.maps.Marker({ map, position, title: label })
+        // 지도는 창이 열리는 애니메이션(95% 크기에서 커짐) 도중에 만들어져서, 그때의 작은 폭으로 가운데를 잡는다.
+        // 다 커진 뒤 지도 크기를 다시 재고(relayout) 가운데를 다시 맞춘다. 화면 크기가 바뀔 때도 같다
+        const recenter = () => {
+          map.relayout()
+          map.setCenter(position)
+        }
+        new ResizeObserver(recenter).observe(el)
+        window.setTimeout(recenter, 300) // 창 열림 애니메이션(0.25초) 뒤
+        resolve({ lat, lng })
+      })
     })
   } catch {
-    el.remove() // 지도를 못 불러와도 주소는 보인다
+    return null // 지도를 못 불러와도 주소는 보인다
   }
+}
+
+// ---- 카카오맵 링크 (카카오 공식 "URL 로 지도 열기" 형식) ----
+// 폰에서는 카카오맵 웹이 열리고, 앱이 깔려 있으면 앱으로 열 수 있게 안내한다. 카카오톡 안 브라우저에서도 동작한다
+
+/** 장소 이름과 좌표로 핀 하나를 찍은 지도 */
+function kakaoMapPinUrl(name: string, { lat, lng }: { lat: number; lng: number }) {
+  return `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lng}`
+}
+
+/** 좌표를 아직 모를 때: 주소로 검색 */
+function kakaoMapSearchUrl(address: string) {
+  return `https://map.kakao.com/link/search/${encodeURIComponent(address)}`
 }

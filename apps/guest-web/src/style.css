@@ -594,12 +594,42 @@ body {
   align-items: center;
 }
 
+.info-map-wrap {
+  position: relative;
+  margin-top: 16px;
+}
+
 .info-map {
   height: 180px;
-  margin-top: 16px;
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   overflow: hidden;
+}
+
+/* 지도 전체를 덮는 투명 링크. 지도 대신 이게 눌려서 카카오맵이 열린다 */
+.info-map-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2; /* 카카오 지도 안의 요소들보다 위 */
+  border-radius: 12px;
+}
+
+/* 누를 수 있다는 걸 알려 주는 작은 표시 (오른쪽 아래) */
+.info-map-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(18 18 22 / 0.78);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+@media (hover: hover) {
+  .info-map-link:hover .info-map-hint {
+    background: rgb(18 18 22 / 0.95);
+  }
 }
 
 /* 오시는 길: 아이콘 칸(30px) + 설명. 목록 전체는 가운데, 줄 안은 왼쪽 정렬 */
