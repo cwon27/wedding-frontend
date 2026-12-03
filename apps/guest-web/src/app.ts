@@ -14,7 +14,7 @@ import { GuestLayer } from './scene/guests'
 import type { WalkArea } from './scene/guest'
 import { enableVerticalScroll } from './scene/scroll'
 import { createCharacterDialog } from './ui/createCharacter'
-import { h } from './ui/dom'
+import { h, watchOverlays } from './ui/dom'
 import { createGallery } from './ui/gallery'
 import { createGuestList } from './ui/guestList'
 import { showIntro } from './ui/intro'
@@ -134,6 +134,7 @@ export async function startApp() {
   infoButton.addEventListener('click', () => void weddingInfo.open())
 
   root.append(h('div', { class: 'menu' }, menuButton, menuItems), h('div', { class: 'bottom-bar' }, createButton, infoButton))
+  watchOverlays(root)
   intro.ready(() => undefined)
 }
 

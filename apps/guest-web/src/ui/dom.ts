@@ -35,6 +35,17 @@ export function createModal(label: string) {
 }
 
 /**
+ * 창(.overlay)이 하나라도 열려 있으면 무대(#app)에 has-overlay 를 붙인다.
+ * CSS 가 이 표시를 보고 위 메뉴는 위로, 아래 버튼은 아래로 밀어 숨기고, 창을 닫으면 제자리로 내려오고 올라온다 (예시 방명록과 같은 0.7초).
+ * 창을 여닫는 곳이 여러 군데(createModal, 만들기 창, 실패 알림)라 각각 부르지 않고 hidden 속성 변화를 한곳에서 지켜본다.
+ */
+export function watchOverlays(root: HTMLElement) {
+  const sync = () => root.classList.toggle('has-overlay', root.querySelector('.overlay:not([hidden])') !== null)
+  new MutationObserver(sync).observe(root, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true })
+  sync()
+}
+
+/**
  * 모든 창의 공통 틀: 닫기 버튼 + (첫 번째가 h2 면) 위에 고정된 제목 + 스크롤되는 본문(.panel-body).
  * 제목이 고정이라 내용이 길어 스크롤해도 무슨 창인지 보이고, 닫기 버튼이 제목과 겹치지 않는다.
  */

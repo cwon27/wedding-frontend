@@ -89,6 +89,40 @@ body {
   gap: 10px;
 }
 
+/*
+ * 창이 열리면 위 메뉴는 위로, 아래 버튼은 아래로 빠져나가 숨고, 닫으면 다시 미끄러져 들어온다 (예시 방명록과 같은 0.7초).
+ * 숨을 때: 움직임이 끝난 0.7초 뒤에 visibility: hidden (그동안 보이며 빠져나간다, 숨은 뒤엔 눌리지 않는다)
+ * 나올 때: visibility 는 바로 visible 로 돌아오고 움직임만 0.7초
+ * #app.has-overlay 는 dom.ts 의 watchOverlays 가 붙인다
+ */
+.menu,
+.bottom-bar {
+  transition: translate 0.7s ease, visibility 0s linear 0s;
+}
+
+#app.has-overlay .menu,
+#app.has-overlay .bottom-bar {
+  visibility: hidden;
+  transition: translate 0.7s ease, visibility 0s linear 0.7s;
+}
+
+#app.has-overlay .menu {
+  translate: 0 calc(-100% - 40px);
+}
+
+#app.has-overlay .bottom-bar {
+  translate: 0 calc(100% + 40px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .bottom-bar,
+  #app.has-overlay .menu,
+  #app.has-overlay .bottom-bar {
+    transition: none;
+  }
+}
+
 /* 오른쪽 위 메뉴 */
 .menu {
   position: absolute;
