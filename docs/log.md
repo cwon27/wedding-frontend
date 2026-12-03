@@ -12,6 +12,7 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 폰에서만 말풍선(글자 11px, 여백 축소)과 이름표(13px)를 작게, PC 는 예전 크기 (`isWideStage`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·7·8장 — "곧 열려요" 페이지 삭제 (comingSoon.ts, .env.coming-soon, dev:soon, VITE_COMING_SOON).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 캐릭터 만들기 임시 잠금(안내 토스트, `VITE_CHARACTER_CREATION`), 신랑·신부 멘트 100자.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 신랑을 누르면 방명록 목록, 신랑 기본 멘트 변경 (사진 찍기 기능은 보류).

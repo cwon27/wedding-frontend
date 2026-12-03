@@ -46,3 +46,10 @@ export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
 
 /** 다른 앱·탭에 이만큼 넘게 있다가 돌아오면 새로고침해서 입장 화면부터 (예시 방명록과 같은 5분) */
 export const AWAY_RELOAD_MS = 5 * 60 * 1000
+
+/**
+ * 캐릭터 화면 크기(무대 폭 × CHARACTER_SIZE_RATIO)가 이 이상이면 넓은 화면(PC) — 80 ≈ 무대 470px.
+ * 폰(폭 430px 안팎까지)에서는 말풍선과 이름표를 작게, PC 에서는 크게 그린다
+ */
+export const WIDE_CHARACTER_SIZE = 80
+export const isWideStage = (characterSize: number) => characterSize >= WIDE_CHARACTER_SIZE

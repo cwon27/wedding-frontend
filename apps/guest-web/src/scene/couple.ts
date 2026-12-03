@@ -4,7 +4,7 @@ import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
 import { COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
 import { SpeechBubble } from './bubble'
-import { NAME_STYLE } from './guest'
+import { NAME_STYLE, nameFontSize } from './guest'
 
 /** 대기 애니메이션 시트: 4열 x 3행 = 12프레임, 왼쪽 위부터 오른쪽으로 읽는다 (tools/character-art 의 sheet 변환 결과) */
 const COLUMNS = 4
@@ -78,6 +78,7 @@ export class CoupleLayer {
       p.bubble.tick(dtMs)
       if (size !== this.size) {
         p.sprite.scale.set(size / p.frameHeight)
+        p.nameTag.style.fontSize = nameFontSize(size)
       }
       p.sprite.x = p.nameTag.x = p.bubble.view.x = Math.round(p.spot.x * scale)
       p.sprite.y = Math.round(p.spot.y * scale)

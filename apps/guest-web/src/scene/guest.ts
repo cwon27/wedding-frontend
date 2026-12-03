@@ -1,6 +1,6 @@
 import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { FONT, WALK_SPEED } from '../config'
+import { FONT, isWideStage, WALK_SPEED } from '../config'
 import { SpeechBubble } from './bubble'
 
 /** 스프라이트시트 행 = 방향 */
@@ -20,12 +20,14 @@ const WAITING_TEXT = '입장 대기 중...'
 
 
 /**
- * 이름표: 입장 화면의 이름(.intro-hero figcaption)과 같은 모양 — 16px, 보통 굵기, 흰 글씨.
+ * 이름표: 보통 굵기, 흰 글씨. 크기는 폰 13px, PC(넓은 무대) 16px — nameFontSize().
  * 캐릭터 크기에 따라 키우지 않는다 (PC 에서 너무 커 보였다). 밝은 바닥에서도 읽히게 검은 테두리를 두른다.
  */
+export const nameFontSize = (characterSize: number) => (isWideStage(characterSize) ? 16 : 13)
+
 export const NAME_STYLE = {
   fontFamily: FONT,
-  fontSize: 16,
+  fontSize: 13,
   fill: '#ffffff',
   // 밝은 단상·꽃 위에서도 읽히게 반투명 검은 테두리 + 아래 그림자 (4px 불투명은 너무 또렷했다)
   stroke: { color: '#000000', width: 3, alpha: 0.6, join: 'round' as const },
@@ -141,6 +143,7 @@ export class GuestSprite {
     this.size = size
     const frameScale = size / this.frames[0][0].height
     this.body.scale.set(this.body.scale.x < 0 ? -frameScale : frameScale, frameScale)
+    this.nameTag.style.fontSize = nameFontSize(size)
     this.nameTag.y = 2
     this.bubble.view.y = -size - 4
     if (this.bubble.visible) this.bubblePending = true // 크기가 바뀌면 새 크기로 다시 (글자도 처음부터)

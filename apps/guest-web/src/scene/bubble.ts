@@ -2,7 +2,7 @@ import { Assets, Container, NineSliceSprite, Sprite, Text, type Texture } from '
 import bodyUrl from '../assets/ui/bubble-body.png'
 import tailUrl from '../assets/ui/bubble-tail.png'
 import { COUPLE_DEFAULT_MESSAGES } from '@wedding/api'
-import { FONT } from '../config'
+import { FONT, isWideStage } from '../config'
 
 /**
  * 픽셀 말풍선 (하객, 단상 위 신랑·신부가 같이 쓴다).
@@ -19,9 +19,9 @@ const PIXEL = 2
 const SLICE = 3
 /** 말꼬리 첫 줄이 몸통 맨 아래 테두리와 겹친다 */
 const TAIL_OVERLAP = 1
-/** 글자와 테두리 사이 여백 (px) */
-const PAD_X = 14
-const PAD_Y = 9
+/** 글자와 테두리 사이 여백 (px). 폰은 작게, PC(넓은 무대)는 넉넉하게 */
+const PAD_PHONE = { x: 10, y: 6 }
+const PAD_WIDE = { x: 14, y: 9 }
 /** 한 글자 나오는 간격 */
 const TYPE_MS = 45
 const TEXT_COLOR = '#222222'
@@ -65,6 +65,7 @@ export class SpeechBubble {
   readonly view = new Container()
   private body: NineSliceSprite | null = null
   private text: Text | null = null
+  private pad = PAD_PHONE
   private chars: string[] = []
   private shown = 0
   private typeMs = 0
@@ -85,7 +86,10 @@ export class SpeechBubble {
     if (!art) throw new Error('loadBubbleArt() 를 먼저 불러야 해요')
     this.view.removeChildren().forEach((c) => c.destroy())
 
-    const fontSize = Math.round(Math.min(15, Math.max(12, size * 0.21)))
+    // 폰(375px)에서 11px, PC(540px)에서 15px
+    const wide = isWideStage(size)
+    const fontSize = wide ? Math.round(Math.min(15, Math.max(12, size * 0.21))) : Math.round(Math.min(12, Math.max(10, size * 0.17)))
+    this.pad = wide ? PAD_WIDE : PAD_PHONE
     // 최대 폭 = 기준 문장(신부 기본 멘트)이 딱 한 줄에 들어가는 폭. 그보다 긴 문장은 줄바꿈
     const style = {
       fontFamily: FONT,
@@ -130,8 +134,8 @@ export class SpeechBubble {
     text.text = this.chars.slice(0, count).join('')
 
     // 그림 칸 단위로 늘린다 (반 칸이 생기면 도트가 뭉개진다). 모서리 3칸씩은 늘 남는다
-    const cellsW = Math.max(SLICE * 2, Math.ceil((text.width + PAD_X * 2) / PIXEL))
-    const cellsH = Math.max(SLICE * 2, Math.ceil((text.height + PAD_Y * 2) / PIXEL))
+    const cellsW = Math.max(SLICE * 2, Math.ceil((text.width + this.pad.x * 2) / PIXEL))
+    const cellsH = Math.max(SLICE * 2, Math.ceil((text.height + this.pad.y * 2) / PIXEL))
     body.width = cellsW
     body.height = cellsH
 
