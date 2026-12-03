@@ -93,7 +93,7 @@ function hero(sheetUrl: string, name: string, startFrame: number) {
   }
 }
 
-/** 2027-04-10T11:00:00+09:00 → 2027. 04. 10 SAT 11:00 (한국 시간 기준) */
+/** 2027-04-10T10:50:00+09:00 → 2027. 04. 10 SAT 10:50 (한국 시간 기준) */
 function formatDate(iso: string | null) {
   if (!iso) return ''
   const d = new Date(iso)
@@ -102,6 +102,6 @@ function formatDate(iso: string | null) {
     .reduce<Record<string, string>>((acc, p) => ({ ...acc, [p.type]: p.value }), {})
   const time = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .format(d)
-    .toUpperCase() // 예: SAT 11:00
+    .toUpperCase() // 예: SAT 10:50
   return `${parts.year}. ${parts.month}. ${parts.day} ${time}`
 }

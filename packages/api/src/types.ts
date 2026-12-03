@@ -68,7 +68,7 @@ export interface Account {
 export interface GuestbookInfo {
   groomName: string
   brideName: string
-  weddingAt: string | null // ISO 8601 (예: 2027-04-10T11:00:00+09:00)
+  weddingAt: string | null // ISO 8601 (예: 2027-04-10T10:50:00+09:00)
   venueName: string | null
   venueAddress: string | null
   transitSubway: string | null

@@ -8,6 +8,7 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 예식 시각 10:50 (입장 화면 예시, 링크 미리보기 설명 "오전 10시 50분"). 날짜·시각 자체는 백엔드 V10 이 DB 를 바꾼다.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 링크 미리보기 이미지를 지금 정원(단상 + 신랑·신부)으로 다시 만드는 `tools/og/make_og.py`, `og:image?v=2`, 소개 문구와 후보 대기 문구("옷 갈아입는 중...")에서 "픽셀" 제거.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 폰에서 신랑·신부 1.25배(`COUPLE_PHONE_SCALE`)와 말풍선 `zoom`, 하객·관리자 화면에 `favicon.ico` 추가 (폰 브라우저가 Vite 로고를 보여 줌).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 2·10장 — 기기 ID localStorage 사본, 관리자 하객 캐릭터 숨기기.

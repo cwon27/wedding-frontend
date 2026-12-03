@@ -98,7 +98,7 @@ function accountGroup(title: string, accounts: Account[]) {
   return h('details', { class: 'accounts' }, h('summary', {}, title), ...rows)
 }
 
-/** 2027년 4월 10일 (토) 11:00 (한국 시간 기준) */
+/** 2027년 4월 10일 (토) 10:50 (한국 시간 기준) */
 function formatDateTime(iso: string) {
   const p = new Intl.DateTimeFormat('ko-KR', {
     timeZone: 'Asia/Seoul', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
