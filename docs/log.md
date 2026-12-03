@@ -8,6 +8,8 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 브라우저가 못 여는 사진은 `PhotoError` 로 안내, 경고 문구 위아래 여백.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 만들기 창 유효성 검사(사진 필수, 이름 10자·메시지 50자, 글자 수 표시, 빨간 테두리), 공유 상한 `CHARACTER_*_MAX_LENGTH`.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md), index — 프로젝트 이름에서 "도트" 를 빼 "웨딩 방명록" 으로 (화면 제목, 링크 미리보기 제목, 관리자 화면 제목).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 예식 시각 10:50 (입장 화면 예시, 링크 미리보기 설명 "오전 10시 50분"). 날짜·시각 자체는 백엔드 V10 이 DB 를 바꾼다.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 링크 미리보기 이미지를 지금 정원(단상 + 신랑·신부)으로 다시 만드는 `tools/og/make_og.py`, `og:image?v=2`, 소개 문구와 후보 대기 문구("옷 갈아입는 중...")에서 "픽셀" 제거.

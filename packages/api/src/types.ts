@@ -85,6 +85,13 @@ export interface GuestbookInfo {
 export const COUPLE_MESSAGE_MAX_LENGTH = 100
 
 /**
+ * 하객 캐릭터 이름·축하 메시지 최대 글자 수 (백엔드 CharacterService.MAX_NAME_LENGTH / MAX_DIALOGUE_LENGTH 와 같게).
+ * 앞뒤 공백을 뺀 글자 수. 이름표와 말풍선에 한 줄 안팎으로 들어가는 길이다
+ */
+export const CHARACTER_NAME_MAX_LENGTH = 10
+export const CHARACTER_DIALOGUE_MAX_LENGTH = 50
+
+/**
  * 예식 정보 입력칸 최대 글자 수 = DB 컬럼 크기 (wedding-backend db/migration V1·V7·V8).
  * 관리자 화면이 입력칸에 maxLength 로 걸어서 DB 보다 긴 값이 저장되다 실패하는 일을 막는다.
  * 계좌는 jsonb 한 칸이라 DB 제한이 없어서 실제 값보다 넉넉한 상한을 정했다.

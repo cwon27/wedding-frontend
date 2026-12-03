@@ -984,8 +984,10 @@ body {
 }
 
 .panel .error {
-  min-height: 1em;
-  margin: 0;
+  /* 비어 있어도 자리를 잡아 둬서 안내가 나타날 때 버튼이 밀려 내려가지 않게. 위아래 여백으로 입력 칸·버튼과 떨어뜨린다 */
+  min-height: 1.4em;
+  margin: 10px 2px 12px;
+  line-height: 1.4;
   color: var(--error);
   font-size: 14px;
 }
@@ -1053,6 +1055,35 @@ body {
   margin: 8px 0 0;
   font-weight: 700;
   font-size: 14px;
+}
+
+/* 만들기 창: 입력 칸 + 글자 수, 잘못된 칸은 빨간 테두리 */
+.field {
+  position: relative;
+}
+
+.field textarea {
+  padding-bottom: 24px; /* 글자 수와 겹치지 않게 */
+}
+
+.field-counter {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.field input[type='text'] {
+  padding-right: 52px;
+}
+
+/* .form input[type='text'] 의 테두리보다 구체적이어야 이긴다 */
+.form input[type='text'].invalid,
+.form textarea.invalid,
+.photo-picker.invalid {
+  border-color: var(--error);
 }
 
 .photo-picker.selected {

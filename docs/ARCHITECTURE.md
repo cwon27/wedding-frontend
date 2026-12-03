@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T13:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -247,7 +247,10 @@ function show(me: MyCharacter) {
 | 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
 - "뒤로" 는 서버를 거치지 않고 후보 화면으로 돌아간다. 고른 것이 서버에 저장되는 건 "생성" 을 눌렀을 때뿐이다.
-- 이름과 대사를 둘 다 써야 "생성" 이 눌린다.
+- **유효성 검사**: 버튼을 막아 두지 않고(왜 안 눌리는지 모른다) 눌렀을 때 검사해 무엇을 해야 하는지 알려 준다.
+  사진이 없으면 "사진을 선택해 주세요." + 사진 칸 빨간 테두리. 이름(10자)·축하 메시지(50자)는 비었거나 길면 안내 + 그 칸 빨간 테두리 + 커서를 그 칸으로.
+  입력 칸 오른쪽 아래에 글자 수(`3/10`), `maxlength` 로 더 못 쓰게 막지만 한글 조합 중에는 한 글자 넘게 들어갈 수 있어 길이도 다시 본다.
+  상한은 `@wedding/api` 의 `CHARACTER_NAME_MAX_LENGTH` / `CHARACTER_DIALOGUE_MAX_LENGTH` (백엔드와 같은 값, 앞뒤 공백을 뺀 글자 수). 서버도 같은 규칙으로 한 번 더 검사한다.
 - **확인 주기(`schedulePoll`)**: 후보를 만드는 중에는 창이 열려 있을 때만, 걷기 시트를 준비하는 중에는 창이 닫혀 있어도 확인한다.
   상태가 바뀌면 `onChange` 로 앱에 알려 정원을 바로 다시 불러온다.
 - **`resume()`**: 페이지를 열 때 한 번 내 캐릭터를 확인한다. "입장 대기 중" 에 새로고침해도 완성·실패를 계속 지켜본다.
@@ -274,6 +277,8 @@ function show(me: MyCharacter) {
 
 폰 사진(5~10MB)을 1024px JPEG 로 줄여 보낸다. 전송이 빨라지고 AI 비용도 줄어든다.
 `imageOrientation: 'from-image'` 로 세로로 찍은 사진이 눕지 않게 회전 정보를 반영한다.
+확장자(.jpg/.jpeg/.png/.heic …)와 상관없이 브라우저가 열 수 있는 사진이면 모두 JPEG 로 바꿔 보내서, 서버의 형식 검사(`image/jpeg`·png·webp)에 걸리지 않는다 (.jpg 와 .jpeg 는 같은 JPEG 형식이라 따로 둘 필요도 없다).
+브라우저가 못 여는 사진(일부 기기의 HEIC 등)은 `PhotoError` 로 "이 사진은 열 수 없어요. JPG 나 PNG 사진으로 골라 주세요." 를 보여 준다 (예전에는 "다시 시도해 주세요" 만 떠서 무엇이 문제인지 몰랐다).
 
 ### vite.config.ts: 개발 서버 프록시
 

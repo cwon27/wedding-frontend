@@ -1,10 +1,15 @@
-import { ApiError, type ApiClient, type Candidate, type MyCharacter } from '@wedding/api'
+import {
+  ApiError,
+  CHARACTER_DIALOGUE_MAX_LENGTH,
+  CHARACTER_NAME_MAX_LENGTH,
+  type ApiClient,
+  type Candidate,
+  type MyCharacter,
+} from '@wedding/api'
 import { MY_CHARACTER_POLL_MS } from '../config'
 import { fillPanel, h } from './dom'
-import { shrinkPhoto } from './photo'
+import { PhotoError, shrinkPhoto } from './photo'
 
-const MAX_NAME = 20
-const MAX_DIALOGUE = 100
 const CANDIDATE_SLOTS = 4
 
 /**
@@ -120,13 +125,19 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
   function renderPhoto() {
     let photoFile: File | null = null
     const error = h('p', { class: 'error', role: 'alert' })
-    const submit = h('button', { type: 'button', class: 'primary', disabled: true }, '이 사진으로 만들기')
+    // 버튼을 막아 두기만 하면 왜 안 눌리는지 모른다 → 늘 누를 수 있게 두고, 사진이 없으면 무엇을 해야 하는지 알려 준다
+    const submit = h('button', { type: 'button', class: 'primary' }, '이 사진으로 만들기')
     const picker = photoPicker('얼굴이 잘 보이는 사진 고르기', (file) => {
       photoFile = file
-      submit.disabled = false
+      error.textContent = ''
+      picker.classList.remove('invalid')
     })
     submit.addEventListener('click', async () => {
-      if (!photoFile) return
+      if (!photoFile) {
+        error.textContent = '사진을 선택해 주세요.'
+        picker.classList.add('invalid')
+        return
+      }
       submit.disabled = true
       error.textContent = ''
       try {
@@ -134,7 +145,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
         show(me)
         schedulePoll()
       } catch (err) {
-        error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
+        error.textContent = err instanceof ApiError || err instanceof PhotoError ? err.message : '다시 시도해 주세요.'
         submit.disabled = false
       }
     })
@@ -182,19 +193,55 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
 
   /** 3. 고른 캐릭터 + 이름과 축하 메시지. "뒤로" 는 후보 화면으로, "생성" 은 서버에 선택을 보낸다 */
   function renderInfo(current: MyCharacter, candidate: Candidate) {
-    const name = h('input', { type: 'text', maxlength: String(MAX_NAME), placeholder: '캐릭터 이름' })
-    const dialogue = h('textarea', { maxlength: String(MAX_DIALOGUE), rows: '2', placeholder: '캐릭터 대사 (축하 메시지)' })
+    const name = h('input', {
+      type: 'text',
+      maxlength: String(CHARACTER_NAME_MAX_LENGTH),
+      placeholder: '캐릭터 이름',
+      'aria-label': '캐릭터 이름',
+    })
+    const dialogue = h('textarea', {
+      maxlength: String(CHARACTER_DIALOGUE_MAX_LENGTH),
+      rows: '2',
+      placeholder: '캐릭터 대사 (축하 메시지)',
+      'aria-label': '축하 메시지',
+    })
     const error = h('p', { class: 'error', role: 'alert' })
     const back = h('button', { type: 'button', class: 'secondary' }, '뒤로')
-    const submit = h('button', { type: 'button', class: 'primary', disabled: true }, '생성')
+    const submit = h('button', { type: 'button', class: 'primary' }, '생성')
 
-    const update = () => {
-      submit.disabled = !name.value.trim() || !dialogue.value.trim()
+    // 각 칸: 입력 + 오른쪽 아래 글자 수 (0/10). 입력하면 그 칸의 빨간 테두리와 안내를 지운다
+    const fields = [
+      { input: name, max: CHARACTER_NAME_MAX_LENGTH, empty: '이름을 입력해 주세요.', long: '이름은' },
+      { input: dialogue, max: CHARACTER_DIALOGUE_MAX_LENGTH, empty: '축하 메시지를 입력해 주세요.', long: '축하 메시지는' },
+    ].map((f) => {
+      const counter = h('span', { class: 'field-counter', 'aria-hidden': 'true' }, `0/${f.max}`)
+      f.input.addEventListener('input', () => {
+        counter.textContent = `${f.input.value.length}/${f.max}`
+        f.input.classList.remove('invalid')
+        error.textContent = ''
+      })
+      return { ...f, view: h('div', { class: 'field' }, f.input, counter) }
+    })
+
+    /** 서버와 같은 규칙(앞뒤 공백 뺀 글자 수). 틀린 첫 칸에 안내 + 빨간 테두리 + 커서 */
+    const validate = () => {
+      for (const f of fields) {
+        const value = f.input.value.trim()
+        // maxlength 가 있어도 한글 조합 중에는 한 글자 넘게 들어갈 수 있어서 길이도 다시 본다
+        const message = !value ? f.empty : value.length > f.max ? `${f.long} ${f.max}자까지 쓸 수 있어요.` : ''
+        if (message) {
+          error.textContent = message
+          f.input.classList.add('invalid')
+          f.input.focus()
+          return false
+        }
+      }
+      return true
     }
-    name.addEventListener('input', update)
-    dialogue.addEventListener('input', update)
+
     back.addEventListener('click', () => renderCandidates(current))
     submit.addEventListener('click', async () => {
+      if (!validate()) return
       submit.disabled = true
       error.textContent = ''
       try {
@@ -203,8 +250,8 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
         onChange(me)
         schedulePoll()
       } catch (err) {
-        error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
-        update()
+        error.textContent = err instanceof ApiError || err instanceof PhotoError ? err.message : '다시 시도해 주세요.'
+        submit.disabled = false
       }
     })
 
@@ -212,7 +259,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       h('h2', {}, '캐릭터 정보 입력'),
       h('p', { class: 'muted' }, '캐릭터 이름과 말풍선 대사를 입력해 주세요'),
       h('img', { class: 'chosen-image', src: candidate.url, alt: '고른 캐릭터' }),
-      h('div', { class: 'form' }, name, dialogue),
+      h('div', { class: 'form' }, ...fields.map((f) => f.view)),
       error,
       h('div', { class: 'button-row' }, back, submit),
     )
@@ -280,7 +327,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
           }
           schedulePoll()
         } catch (err) {
-          error.textContent = err instanceof ApiError ? err.message : '다시 시도해 주세요.'
+          error.textContent = err instanceof ApiError || err instanceof PhotoError ? err.message : '다시 시도해 주세요.'
           retry.disabled = false
         }
       })
