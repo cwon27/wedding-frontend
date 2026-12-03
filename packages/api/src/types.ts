@@ -84,9 +84,9 @@ export interface GuestbookInfo {
 /** 신랑·신부 말풍선 멘트 최대 글자 수 (백엔드 GuestbookService.MAX_COUPLE_MESSAGE_LENGTH 와 같게) */
 export const COUPLE_MESSAGE_MAX_LENGTH = 40
 
-/** 관리자가 멘트를 넣지 않아도 항상 나오는 기본 멘트. 신랑을 누르면 같이 사진, 신부를 누르면 웨딩 갤러리 */
+/** 관리자가 멘트를 넣지 않아도 항상 나오는 기본 멘트. 신랑을 누르면 방명록 목록, 신부를 누르면 웨딩 갤러리 */
 export const COUPLE_DEFAULT_MESSAGES = {
-  groom: '저를 눌러서 같이 사진 찍어요!',
+  groom: '저를 누르시면 방명록을 볼 수 있어요!',
   bride: '저를 누르시면 사진을 볼 수 있어요!',
 } as const
 

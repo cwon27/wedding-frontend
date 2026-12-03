@@ -49,14 +49,17 @@ export async function startApp() {
   const world = new Container()
   app.stage.addChild(world)
 
-  // 신부를 누르면 웨딩 갤러리가 열려서 신랑·신부보다 먼저 만든다
+  // 신랑을 누르면 방명록 목록, 신부를 누르면 웨딩 갤러리가 열려서 신랑·신부보다 먼저 만든다
   const gallery = createGallery(api)
+  const guestList = createGuestList(api)
+  const weddingInfo = createWeddingInfo(api)
   const [background, , couple] = await Promise.all([
     createBackground(),
     loadBubbleArt(), // 말풍선 그림 (하객·신랑·신부가 말하기 전에)
     CoupleLayer.create({
       names: { groom: info?.groomName ?? '신랑', bride: info?.brideName ?? '신부' },
       messages: { groom: info?.groomMessage ?? null, bride: info?.brideMessage ?? null },
+      onGroomTap: () => void guestList.open(),
       onBrideTap: () => void gallery.open(),
     }),
   ])
@@ -111,8 +114,6 @@ export async function startApp() {
     if (me.status === 'complete') guests.say(me.id)
   })
   void dialog.resume()
-  const guestList = createGuestList(api)
-  const weddingInfo = createWeddingInfo(api)
 
   // 오른쪽 위 메뉴: 누르면 방명록 목록, 웨딩 갤러리 버튼이 펼쳐진다
   const menuItems = h('div', { class: 'menu-items', hidden: true })

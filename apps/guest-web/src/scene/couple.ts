@@ -31,6 +31,8 @@ export interface CoupleOptions {
   names: { groom: string; bride: string }
   /** 관리자가 넣은 멘트 (없으면 null) */
   messages: { groom: string | null; bride: string | null }
+  /** 신랑을 눌렀을 때 (방명록 목록 열기) */
+  onGroomTap: () => void
   /** 신부를 눌렀을 때 (웨딩 갤러리 열기) */
   onBrideTap: () => void
 }
@@ -57,13 +59,14 @@ export class CoupleLayer {
     for (const p of people) this.view.addChild(p.sprite, p.nameTag, p.bubble.view)
   }
 
-  static async create({ names, messages, onBrideTap }: CoupleOptions) {
+  static async create({ names, messages, onGroomTap, onBrideTap }: CoupleOptions) {
     const [groom, bride] = await Promise.all([Assets.load<Texture>(groomUrl), Assets.load<Texture>(brideUrl)])
     const layer = new CoupleLayer([
       person(groom, names.groom, COUPLE_SPOTS.groom, 0, [COUPLE_DEFAULT_MESSAGES.groom, messages.groom]),
       // 신부는 반 바퀴 늦게 시작해서 둘이 똑같이 움직이지 않게 한다
       person(bride, names.bride, COUPLE_SPOTS.bride, (COLUMNS * ROWS) / 2, [COUPLE_DEFAULT_MESSAGES.bride, messages.bride]),
     ])
+    onTap(layer.people[0].sprite, onGroomTap)
     onTap(layer.people[1].sprite, onBrideTap)
     return layer
   }

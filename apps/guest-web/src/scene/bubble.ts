@@ -27,18 +27,24 @@ const TYPE_MS = 45
 const TEXT_COLOR = '#222222'
 
 /**
- * 말풍선 최대 폭의 기준 문장. 이 문장이 딱 한 줄에 들어가는 폭이 최대이고, 더 긴 문장은 다음 줄로 넘어간다.
+ * 말풍선 최대 폭의 기준 문장들(신랑·신부 기본 멘트). 둘 중 긴 쪽이 딱 한 줄에 들어가는 폭이 최대이고, 더 긴 문장은 다음 줄로 넘어간다.
  * 글자 크기가 화면에 따라 달라서 숫자 대신 문장으로 정하고, 글자 크기마다 한 번만 재 둔다
  */
-const MAX_WIDTH_SAMPLE = COUPLE_DEFAULT_MESSAGES.bride
+const MAX_WIDTH_SAMPLES = [COUPLE_DEFAULT_MESSAGES.groom, COUPLE_DEFAULT_MESSAGES.bride]
 const maxWidthByFontSize = new Map<number, number>()
 
 function maxTextWidth(style: { fontFamily: string[]; fontSize: number }) {
   let width = maxWidthByFontSize.get(style.fontSize)
   if (width === undefined) {
-    const probe = new Text({ text: MAX_WIDTH_SAMPLE, style })
-    width = Math.ceil(probe.width)
-    probe.destroy()
+    // 신랑·신부 기본 멘트 중 긴 쪽이 한 줄에 들어가는 폭
+    width = Math.max(
+      ...MAX_WIDTH_SAMPLES.map((sample) => {
+        const probe = new Text({ text: sample, style })
+        const w = Math.ceil(probe.width)
+        probe.destroy()
+        return w
+      }),
+    )
     maxWidthByFontSize.set(style.fontSize, width)
   }
   return width
