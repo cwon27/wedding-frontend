@@ -37,7 +37,8 @@ npm run build -w guest-web # 하객 화면만
 
 - main 에 push 하면 Vercel 이 빌드한다. Vercel 프로젝트의 Root Directory 는 `apps/guest-web` 이다.
 - `vercel.json` 의 buildCommand 는 실행 위치가 레포 최상위든 `apps/guest-web` 이든 `dist` 가 맞게 잡히도록 짜여 있다. 한쪽만 가정하고 고치면 배포가 깨진다 (실제로 두 번 실패했다).
-- 백엔드를 배포하면 `/api`, `/files` 를 `vercel.json` rewrites 로 백엔드에 넘긴다. 같은 주소로 보여야 기기 쿠키(`wg_device`)가 막히지 않는다.
+- `/api`, `/files` 는 **`apps/guest-web/vercel.json`(관리자는 `apps/admin-web/vercel.json`) 의 rewrites** 로 Railway 백엔드에 넘긴다. 같은 주소로 보여야 기기 쿠키(`wg_device`)가 막히지 않는다.
+  Vercel 은 Root Directory(`apps/guest-web`) 안의 `vercel.json` 을 읽는다 — 이 파일들에는 rewrites 만 두고 빌드는 Vercel 기본값(Vite)에 맡긴다.
 
 ## Conventions
 

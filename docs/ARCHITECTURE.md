@@ -3,12 +3,13 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-03T11:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-03T13:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
   - { id: vite-config, resource: ../apps/guest-web/vite.config.ts, title: 개발 서버 프록시 }
   - { id: vercel, resource: ../vercel.json, title: Vercel 빌드 설정 }
+  - { id: vercel-rewrites, resource: ../apps/guest-web/vercel.json, title: Vercel 백엔드 연결 (rewrites) }
 ---
 
 # 도트 웨딩 방명록 — 구조와 동작 설명 (프론트엔드)
@@ -373,8 +374,10 @@ npm run dev:admin   # http://localhost:5174
   (지금 Vercel 프로젝트는 `apps/guest-web` 으로 설정되어 있다. 처음엔 최상위 기준으로만 짜서 배포가 두 번 실패했다.)
 - 환경변수 `VITE_CHARACTER_CREATION=open` 이면 캐릭터 만들기가 열리고, 없으면 "준비 중" 안내만 뜬다. `VITE_KAKAO_MAP_KEY` 는 예식 안내의 카카오 지도.
 - 도메인: `wedding.cwon.dev` (Cloudflare DNS 에서 CNAME 으로 Vercel 에 연결, 프록시는 끔).
-- 백엔드를 배포하면 `vercel.json` 의 rewrites 로 `/api`, `/files` 를 백엔드로 넘길 예정이다
-  (브라우저 입장에서 같은 주소라 기기 쿠키가 막히지 않는다).
+- **백엔드 연결**: `apps/guest-web/vercel.json` 의 rewrites 가 `/api/*`, `/files/*` 를 Railway 백엔드(`wedding-backend-production-….up.railway.app`)로 넘긴다.
+  Vercel 은 Root Directory(`apps/guest-web`) 안의 `vercel.json` 을 읽어서 레포 최상위가 아니라 이 폴더에 둔다. 빌드는 건드리지 않고 rewrites 만 둔다.
+  관리자 화면은 같은 레포로 Vercel 프로젝트를 하나 더 만들고(Root Directory `apps/admin-web`) 같은 rewrites 를 `apps/admin-web/vercel.json` 에 둔다.
+  브라우저 입장에서는 모든 요청이 같은 주소(`wedding.cwon.dev`)라 기기 쿠키가 막히지 않는다.
 
 ---
 

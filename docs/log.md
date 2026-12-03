@@ -12,6 +12,7 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 8장 — `/api`, `/files` 를 Railway 백엔드로 넘기는 rewrites (apps/guest-web, apps/admin-web 의 vercel.json).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 갤러리 순서 바꾸기 (‹ › 로 한 칸씩, 저장 때 한 번에).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 카드가 바탕과 구분되게 색 층 정리.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 예식 정보 입력칸에 DB 크기만큼 최대 글자 수 (화면에는 표시 안 함).
