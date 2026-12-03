@@ -12,6 +12,9 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 카드가 바탕과 구분되게 색 층 정리.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 예식 정보 입력칸에 DB 크기만큼 최대 글자 수 (화면에는 표시 안 함).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 화면을 폰 기준으로 다시 디자인 (아래 탭, 카드, 붙어 있는 저장 막대, 어두운 색 + 하트 분홍).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md), index — 프로젝트 이름을 "도트 웨딩 방명록" 으로 (예시 사이트 이름 "Pixel Guestbook / 픽셀 방명록" 과 겹치지 않게).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 예식 안내 지도를 누르면 카카오맵(웹/앱)으로, 핀이 지도 가운데 오게.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 폰에서만 말풍선(글자 11px, 여백 축소)과 이름표(13px)를 작게, PC 는 예전 크기 (`isWideStage`).

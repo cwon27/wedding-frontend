@@ -84,6 +84,27 @@ export interface GuestbookInfo {
 /** 신랑·신부 말풍선 멘트 최대 글자 수 (백엔드 GuestbookService.MAX_COUPLE_MESSAGE_LENGTH 와 같게) */
 export const COUPLE_MESSAGE_MAX_LENGTH = 100
 
+/**
+ * 예식 정보 입력칸 최대 글자 수 = DB 컬럼 크기 (wedding-backend db/migration V1·V7·V8).
+ * 관리자 화면이 입력칸에 maxLength 로 걸어서 DB 보다 긴 값이 저장되다 실패하는 일을 막는다.
+ * 계좌는 jsonb 한 칸이라 DB 제한이 없어서 실제 값보다 넉넉한 상한을 정했다.
+ * PostgreSQL varchar(n) 은 바이트가 아니라 글자 수라 한글도 n 자까지 들어간다
+ */
+export const GUESTBOOK_INFO_MAX_LENGTH = {
+  groomName: 30, // varchar(30)
+  brideName: 30, // varchar(30)
+  venueName: 100, // varchar(100)
+  venueAddress: 200, // varchar(200)
+  transitSubway: 200, // varchar(200)
+  transitBus: 200, // varchar(200)
+  transitParking: 200, // varchar(200)
+  groomMessage: COUPLE_MESSAGE_MAX_LENGTH, // varchar(100)
+  brideMessage: COUPLE_MESSAGE_MAX_LENGTH, // varchar(100)
+  accountHolder: 30, // jsonb (예: "신랑 아버지 문OO")
+  accountBank: 20, // jsonb (예: "카카오뱅크")
+  accountNumber: 30, // jsonb (하이픈 포함)
+} as const
+
 /** 관리자가 멘트를 넣지 않아도 항상 나오는 기본 멘트. 신랑을 누르면 방명록 목록, 신부를 누르면 웨딩 갤러리 */
 export const COUPLE_DEFAULT_MESSAGES = {
   groom: '저를 누르시면 방명록을 볼 수 있어요!',

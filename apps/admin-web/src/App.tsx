@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ApiError, COUPLE_DEFAULT_MESSAGES, COUPLE_MESSAGE_MAX_LENGTH, createAdminClient, type Account, type AdminClient, type AdminStatus, type Character, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { ApiError, COUPLE_DEFAULT_MESSAGES, createAdminClient, GUESTBOOK_INFO_MAX_LENGTH as MAX, type Account, type AdminClient, type AdminStatus, type Character, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
+
+import { Icon, type IconName } from './icons'
 
 const TOKEN_KEY = 'wedding-admin-token'
 
@@ -23,11 +25,11 @@ const storage = {
 }
 
 const MENUS = [
-  { id: 'status', label: '현황' },
-  { id: 'info', label: '예식 정보' },
-  { id: 'gallery', label: '웨딩 갤러리' },
-  { id: 'characters', label: '하객 캐릭터' },
-] as const
+  { id: 'status', label: '현황', icon: 'status' },
+  { id: 'info', label: '예식 정보', icon: 'info' },
+  { id: 'gallery', label: '갤러리', icon: 'gallery' },
+  { id: 'characters', label: '하객', icon: 'guests' },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[]
 type MenuId = (typeof MENUS)[number]['id']
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.')
@@ -47,20 +49,36 @@ export default function App() {
     setToken('')
   }
 
+  // 폰: 위 막대 + 본문 + 아래 탭 / 넓은 화면(900px~): 탭이 왼쪽 세로 메뉴가 된다 (index.css)
   return (
-    <div className="layout">
-      <nav className="sidebar">
-        <h1>도트 웨딩 방명록 관리</h1>
+    <div className="shell">
+      <header className="topbar">
+        <h1 className="pixel">
+          <img src="/favicon.svg" alt="" />
+          도트 웨딩 방명록
+        </h1>
+        <button className="btn btn-ghost" onClick={logout}>
+          <Icon name="logout" />
+          나가기
+        </button>
+      </header>
+      <nav className="tabbar" aria-label="관리 메뉴">
         {MENUS.map((m) => (
-          <button key={m.id} aria-current={m.id === current ? 'page' : undefined} onClick={() => setCurrent(m.id)}>
+          <button
+            key={m.id}
+            className="tab"
+            aria-current={m.id === current ? 'page' : undefined}
+            onClick={() => {
+              setCurrent(m.id)
+              window.scrollTo({ top: 0 })
+            }}
+          >
+            <Icon name={m.icon} />
             {m.label}
           </button>
         ))}
-        <button className="logout" onClick={logout}>
-          나가기
-        </button>
       </nav>
-      <main>
+      <main className="content">
         {current === 'status' && <StatusPage api={api} onUnauthorized={logout} />}
         {current === 'info' && <InfoPage api={api} />}
         {current === 'gallery' && <GalleryPage api={api} />}
@@ -70,21 +88,54 @@ export default function App() {
   )
 }
 
+/** 페이지 제목 + 한 줄 설명 */
+function PageHead({ title, desc }: { title: string; desc?: ReactNode }) {
+  return (
+    <>
+      <h2 className="page-title pixel">{title}</h2>
+      {desc && <p className="page-desc">{desc}</p>}
+    </>
+  )
+}
+
+/** 라벨 + 입력칸 (+ 안내) */
+function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      {children}
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  )
+}
+
 function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const [value, setValue] = useState('')
   return (
-    <form
-      className="login"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (value.trim()) onLogin(value.trim())
-      }}
-    >
-      <h1>도트 웨딩 방명록 관리</h1>
-      <p>서버 .env 의 ADMIN_TOKEN 값을 입력해 주세요.</p>
-      <input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder="관리자 토큰" autoFocus />
-      <button type="submit">들어가기</button>
-    </form>
+    <div className="login">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (value.trim()) onLogin(value.trim())
+        }}
+      >
+        <img src="/favicon.svg" alt="" />
+        <h1 className="pixel">도트 웨딩 방명록 관리</h1>
+        <p className="hint">서버 .env 의 ADMIN_TOKEN 값을 입력해 주세요.</p>
+        <input
+          className="input"
+          type="password"
+          autoComplete="current-password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="관리자 토큰"
+          autoFocus
+        />
+        <button className="btn btn-primary btn-block" type="submit">
+          들어가기
+        </button>
+      </form>
+    </div>
   )
 }
 
@@ -100,28 +151,33 @@ function StatusPage({ api, onUnauthorized }: { api: AdminClient; onUnauthorized:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (error) return <p className="error">{error}</p>
-  if (!status) return <p>불러오는 중...</p>
-  const percent = Math.round((status.characterCount / status.maxCharacters) * 100)
+  if (error) return <p className="message is-error">{error}</p>
+  if (!status) return <p className="message">불러오는 중...</p>
+  const percent = (count: number, max: number) => Math.min(100, Math.round((count / max) * 100))
+  const guests = percent(status.characterCount, status.maxCharacters)
+  const photos = percent(status.galleryCount, status.maxGalleryPhotos)
   return (
     <>
-      <h2>현황</h2>
-      <div className="card">
-        <p className="label">하객 캐릭터</p>
-        <p className="big">
-          {status.characterCount} / {status.maxCharacters}명
+      <PageHead title="현황" />
+      <section className="card">
+        <h3 className="card-title">하객 캐릭터</h3>
+        <p className="stat-number">
+          {status.characterCount} <small>/ {status.maxCharacters}명</small>
         </p>
-        <div className="bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-          <div style={{ width: `${Math.min(100, percent)}%` }} />
+        <div className="bar" role="progressbar" aria-valuenow={guests} aria-valuemin={0} aria-valuemax={100}>
+          <div style={{ width: `${guests}%` }} />
         </div>
         <p className="hint">상한에 닿으면 하객이 더 만들 수 없어요. 늘리려면 서버 설정을 바꿔야 해요.</p>
-      </div>
-      <div className="card">
-        <p className="label">웨딩 갤러리</p>
-        <p className="big">
-          {status.galleryCount} / {status.maxGalleryPhotos}장
+      </section>
+      <section className="card">
+        <h3 className="card-title">웨딩 갤러리</h3>
+        <p className="stat-number">
+          {status.galleryCount} <small>/ {status.maxGalleryPhotos}장</small>
         </p>
-      </div>
+        <div className="bar" role="progressbar" aria-valuenow={photos} aria-valuemin={0} aria-valuemax={100}>
+          <div style={{ width: `${photos}%` }} />
+        </div>
+      </section>
     </>
   )
 }
@@ -136,19 +192,22 @@ const fromLocalInput = (value: string) => (value ? `${value}:00+09:00` : null)
 function InfoPage({ api }: { api: AdminClient }) {
   const [info, setInfo] = useState<GuestbookInfo | null>(null)
   const [message, setMessage] = useState('')
+  const [saved, setSaved] = useState(false)
   useEffect(() => {
     api.getGuestbook().then(setInfo, (e) => setMessage(errorText(e)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (!info) return <p>{message || '불러오는 중...'}</p>
+  if (!info) return <p className="message">{message || '불러오는 중...'}</p>
   const set = <K extends keyof GuestbookInfo>(key: K, value: GuestbookInfo[K]) => setInfo({ ...info, [key]: value })
 
   const save = async () => {
+    setSaved(false)
     setMessage('저장하는 중...')
     try {
       setInfo(await api.updateGuestbook(info))
       setMessage('저장했어요. 하객 화면에 바로 반영돼요.')
+      setSaved(true)
     } catch (e) {
       setMessage(errorText(e))
     }
@@ -156,62 +215,82 @@ function InfoPage({ api }: { api: AdminClient }) {
 
   return (
     <>
-      <h2>예식 정보</h2>
-      <div className="form">
-        <label>
-          신랑 이름 <input value={info.groomName} onChange={(e) => set('groomName', e.target.value)} />
-        </label>
-        <label>
-          신부 이름 <input value={info.brideName} onChange={(e) => set('brideName', e.target.value)} />
-        </label>
-        <label>
-          예식 일시 (한국 시간)
-          <input type="datetime-local" value={toLocalInput(info.weddingAt)} onChange={(e) => set('weddingAt', fromLocalInput(e.target.value))} />
-        </label>
-        <label>
-          예식 장소 <input value={info.venueName ?? ''} onChange={(e) => set('venueName', e.target.value)} placeholder="예: OO웨딩홀 가든홀" />
-        </label>
-        <label>
-          주소 (카카오 지도에 표시) <input value={info.venueAddress ?? ''} onChange={(e) => set('venueAddress', e.target.value)} placeholder="도로명 주소" />
-        </label>
-        <label>
-          지하철 <input value={info.transitSubway ?? ''} onChange={(e) => set('transitSubway', e.target.value)} />
-        </label>
-        <label>
-          버스 <input value={info.transitBus ?? ''} onChange={(e) => set('transitBus', e.target.value)} />
-        </label>
-        <label>
-          주차 <input value={info.transitParking ?? ''} onChange={(e) => set('transitParking', e.target.value)} />
-        </label>
-        <fieldset>
-          <legend>정원 단상 말풍선 (각 1개, 비우면 기본 멘트만)</legend>
-          <label>
-            신랑 멘트
-            <input
-              value={info.groomMessage ?? ''}
-              maxLength={COUPLE_MESSAGE_MAX_LENGTH}
-              onChange={(e) => set('groomMessage', e.target.value)}
-              placeholder="예: 와 주셔서 고마워요!"
-            />
-            <small className="hint">기본 멘트 "{COUPLE_DEFAULT_MESSAGES.groom}" 와 번갈아 나와요</small>
-          </label>
-          <label>
-            신부 멘트
-            <input
-              value={info.brideMessage ?? ''}
-              maxLength={COUPLE_MESSAGE_MAX_LENGTH}
-              onChange={(e) => set('brideMessage', e.target.value)}
-              placeholder="예: 맛있게 드시고 가세요!"
-            />
-            <small className="hint">기본 멘트 "{COUPLE_DEFAULT_MESSAGES.bride}" 와 번갈아 나와요</small>
-          </label>
-        </fieldset>
-        <Accounts title="신랑 측 계좌" list={info.groomAccounts} onChange={(v) => set('groomAccounts', v)} />
-        <Accounts title="신부 측 계좌" list={info.brideAccounts} onChange={(v) => set('brideAccounts', v)} />
-        <button className="primary" onClick={save}>
+      <PageHead title="예식 정보" desc="하객 화면의 입장 화면, 예식 안내, 단상 위 신랑·신부에 나와요." />
+
+      <section className="card">
+        <h3 className="card-title">신랑 · 신부</h3>
+        <div className="two-cols">
+          <Field label="신랑 이름">
+            <input className="input" value={info.groomName} maxLength={MAX.groomName} onChange={(e) => set('groomName', e.target.value)} />
+          </Field>
+          <Field label="신부 이름">
+            <input className="input" value={info.brideName} maxLength={MAX.brideName} onChange={(e) => set('brideName', e.target.value)} />
+          </Field>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3 className="card-title">예식</h3>
+        <Field label="일시 (한국 시간)">
+          <input className="input" type="datetime-local" value={toLocalInput(info.weddingAt)} onChange={(e) => set('weddingAt', fromLocalInput(e.target.value))} />
+        </Field>
+        <Field label="장소">
+          <input className="input" value={info.venueName ?? ''} maxLength={MAX.venueName} onChange={(e) => set('venueName', e.target.value)} placeholder="예: OO웨딩홀 가든홀" />
+        </Field>
+        <Field label="주소" hint="카카오 지도에 이 주소로 표시돼요.">
+          <input className="input" value={info.venueAddress ?? ''} maxLength={MAX.venueAddress} onChange={(e) => set('venueAddress', e.target.value)} placeholder="도로명 주소" />
+        </Field>
+      </section>
+
+      <section className="card">
+        <h3 className="card-title">오시는 길</h3>
+        <Field label="지하철">
+          <input className="input" value={info.transitSubway ?? ''} maxLength={MAX.transitSubway} onChange={(e) => set('transitSubway', e.target.value)} placeholder="예: 5호선 발산역 3번 출구" />
+        </Field>
+        <Field label="버스">
+          <input className="input" value={info.transitBus ?? ''} maxLength={MAX.transitBus} onChange={(e) => set('transitBus', e.target.value)} />
+        </Field>
+        <Field label="주차">
+          <input className="input" value={info.transitParking ?? ''} maxLength={MAX.transitParking} onChange={(e) => set('transitParking', e.target.value)} />
+        </Field>
+      </section>
+
+      <section className="card">
+        <h3 className="card-title">단상 말풍선</h3>
+        <p className="hint" style={{ marginBottom: 12 }}>
+          각 1개. 기본 멘트와 번갈아 나와요. 비우면 기본 멘트만 나와요.
+        </p>
+        <Field label="신랑 멘트" hint={`기본: ${COUPLE_DEFAULT_MESSAGES.groom}`}>
+          <input
+            className="input"
+            value={info.groomMessage ?? ''}
+            maxLength={MAX.groomMessage}
+            onChange={(e) => set('groomMessage', e.target.value)}
+            placeholder="예: 와 주셔서 고마워요!"
+          />
+        </Field>
+        <Field label="신부 멘트" hint={`기본: ${COUPLE_DEFAULT_MESSAGES.bride}`}>
+          <input
+            className="input"
+            value={info.brideMessage ?? ''}
+            maxLength={MAX.brideMessage}
+            onChange={(e) => set('brideMessage', e.target.value)}
+            placeholder="예: 맛있게 드시고 가세요!"
+          />
+        </Field>
+      </section>
+
+      <Accounts title="신랑 측 계좌" list={info.groomAccounts} onChange={(v) => set('groomAccounts', v)} />
+      <Accounts title="신부 측 계좌" list={info.brideAccounts} onChange={(v) => set('brideAccounts', v)} />
+
+      {/* 긴 양식 어디서든 바로 저장할 수 있게 화면 아래에 붙어 있다 */}
+      <div className="savebar">
+        <p className={`hint${saved ? ' is-ok' : ''}`} role="status">
+          {message}
+        </p>
+        <button className="btn btn-primary" onClick={save}>
           저장
         </button>
-        {message && <p className="hint">{message}</p>}
       </div>
     </>
   )
@@ -220,18 +299,29 @@ function InfoPage({ api }: { api: AdminClient }) {
 function Accounts({ title, list, onChange }: { title: string; list: Account[]; onChange: (v: Account[]) => void }) {
   const update = (i: number, key: keyof Account, value: string) => onChange(list.map((a, j) => (j === i ? { ...a, [key]: value } : a)))
   return (
-    <fieldset>
-      <legend>{title}</legend>
+    <section className="card">
+      <h3 className="card-title">{title}</h3>
+      {list.length === 0 && <p className="hint">아직 없어요. 아래에서 추가해 주세요.</p>}
       {list.map((a, i) => (
-        <div className="account-row" key={i}>
-          <input value={a.holder} onChange={(e) => update(i, 'holder', e.target.value)} placeholder="예금주 (예: 신랑 문형준)" />
-          <input value={a.bank} onChange={(e) => update(i, 'bank', e.target.value)} placeholder="은행" />
-          <input value={a.number} onChange={(e) => update(i, 'number', e.target.value)} placeholder="계좌번호" />
-          <button onClick={() => onChange(list.filter((_, j) => j !== i))}>삭제</button>
+        <div className="account" key={i}>
+          <div className="account-head">
+            <span>계좌 {i + 1}</span>
+            <button className="btn btn-ghost btn-danger" onClick={() => onChange(list.filter((_, j) => j !== i))}>
+              삭제
+            </button>
+          </div>
+          <input className="input" value={a.holder} maxLength={MAX.accountHolder} onChange={(e) => update(i, 'holder', e.target.value)} placeholder="예금주 (예: 신랑 문형준)" aria-label="예금주" />
+          <div className="account-bank">
+            <input className="input" value={a.bank} maxLength={MAX.accountBank} onChange={(e) => update(i, 'bank', e.target.value)} placeholder="은행" aria-label="은행" />
+            <input className="input" inputMode="numeric" value={a.number} maxLength={MAX.accountNumber} onChange={(e) => update(i, 'number', e.target.value)} placeholder="계좌번호" aria-label="계좌번호" />
+          </div>
         </div>
       ))}
-      <button onClick={() => onChange([...list, EMPTY_ACCOUNT])}>계좌 추가</button>
-    </fieldset>
+      <button className="btn btn-block add-account" onClick={() => onChange([...list, EMPTY_ACCOUNT])}>
+        <Icon name="plus" />
+        계좌 추가
+      </button>
+    </section>
   )
 }
 
@@ -279,22 +369,27 @@ function GalleryPage({ api }: { api: AdminClient }) {
     await reload()
   }
 
+  const full = photos.length >= MAX_GALLERY
   return (
     <>
-      <h2>
-        웨딩 갤러리 ({photos.length}/{MAX_GALLERY})
-      </h2>
-      <label className="upload">
-        사진 추가
-        <input type="file" accept="image/*" multiple disabled={photos.length >= MAX_GALLERY} onChange={(e) => upload(e.target.files)} />
-      </label>
-      {message && <p className="hint">{message}</p>}
+      <PageHead
+        title="웨딩 갤러리"
+        desc={`${photos.length} / ${MAX_GALLERY}장 · 신부를 누르거나 메뉴에서 열면 하객이 볼 수 있어요. 큰 사진은 자동으로 줄여서 올려요.`}
+      />
+      {message && <p className="message">{message}</p>}
       <div className="photos">
-        {photos.map((p) => (
-          <figure key={p.id}>
-            <img src={p.url} alt="" />
-            <button onClick={() => remove(p.id)}>삭제</button>
-          </figure>
+        <label className={`photo-add${full ? ' is-disabled' : ''}`}>
+          <Icon name="plus" />
+          {full ? '가득 찼어요' : '사진 추가'}
+          <input type="file" accept="image/*" multiple disabled={full} onChange={(e) => upload(e.target.files)} />
+        </label>
+        {photos.map((p, i) => (
+          <div className="photo" key={p.id}>
+            <img src={p.url} alt={`웨딩 사진 ${i + 1}`} loading="lazy" />
+            <button className="photo-delete" aria-label={`웨딩 사진 ${i + 1} 지우기`} onClick={() => remove(p.id)}>
+              <Icon name="close" />
+            </button>
+          </div>
         ))}
       </div>
     </>
@@ -339,31 +434,36 @@ function CharactersPage({ api }: { api: AdminClient }) {
     }
   }
 
-  if (!list) return <p className="hint">{message || '불러오는 중...'}</p>
+  if (!list) return <p className="message">{message || '불러오는 중...'}</p>
   const hiddenCount = list.filter((c) => c.hidden).length
+  const badgeClass = (c: Character) => (c.hidden ? 'is-hidden' : c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
 
   return (
     <>
-      <h2>
-        하객 캐릭터 ({list.length}명{hiddenCount ? `, 숨김 ${hiddenCount}` : ''})
-      </h2>
-      <p className="hint">숨겨도 하객 수(200명 상한)에는 그대로 들어가요. 숨긴 캐릭터는 다시 보이게 할 수 있어요.</p>
-      {message && <p className="error">{message}</p>}
-      {list.length === 0 && <p className="hint">아직 하객 캐릭터가 없어요.</p>}
+      <PageHead
+        title="하객 캐릭터"
+        desc={`${list.length}명${hiddenCount ? ` · 숨김 ${hiddenCount}명` : ''} · 숨겨도 하객 수(200명 상한)에는 들어가고, 다시 보이게 할 수 있어요.`}
+      />
+      {message && <p className="message is-error">{message}</p>}
+      {list.length === 0 && <p className="empty">아직 하객 캐릭터가 없어요.</p>}
       <ul className="characters">
         {list.map((c) => (
-          <li key={c.id} className={c.hidden ? 'is-hidden' : undefined}>
+          <li key={c.id} className={`character${c.hidden ? ' is-hidden' : ''}`}>
             {c.imageUrl ? <img src={c.imageUrl} alt="" /> : <span className="no-image" />}
             <div>
-              <p className="character-name">
-                {c.name ?? '(아직 이름 없음)'} <span className="badge">{c.hidden ? '숨김' : STATUS_LABEL[c.status]}</span>
-              </p>
+              <div className="character-head">
+                <p className="character-name">{c.name ?? '(아직 이름 없음)'}</p>
+                <span className={`badge ${badgeClass(c)}`}>{c.hidden ? '숨김' : STATUS_LABEL[c.status]}</span>
+              </div>
               {c.dialogue && <p className="character-message">{c.dialogue}</p>}
-              <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</p>
+              <div className="character-foot">
+                <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })}</p>
+                <button className="btn" disabled={busy === c.id} onClick={() => toggle(c)}>
+                  <Icon name={c.hidden ? 'eye' : 'eyeOff'} />
+                  {c.hidden ? '다시 보이기' : '숨기기'}
+                </button>
+              </div>
             </div>
-            <button disabled={busy === c.id} onClick={() => toggle(c)}>
-              {c.hidden ? '다시 보이기' : '숨기기'}
-            </button>
           </li>
         ))}
       </ul>
