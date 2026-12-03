@@ -9,6 +9,7 @@ import {
   WALK_AREA,
 } from './config'
 import { createBackground } from './scene/background'
+import { CoupleLayer } from './scene/couple'
 import { GuestLayer } from './scene/guests'
 import type { WalkArea } from './scene/guest'
 import { enableVerticalScroll } from './scene/scroll'
@@ -43,9 +44,13 @@ export async function startApp() {
   const world = new Container()
   app.stage.addChild(world)
 
-  const background = await createBackground()
+  const [background, couple] = await Promise.all([
+    createBackground(),
+    CoupleLayer.create({ groom: info?.groomName ?? '신랑', bride: info?.brideName ?? '신부' }),
+  ])
   const guests = new GuestLayer()
-  world.addChild(background.container, guests.view)
+  // 신랑·신부는 단상 위, 하객은 단상 아래에만 다녀서 서로 겹치지 않는다. 하객이 앞(나중)에 그려진다
+  world.addChild(background.container, couple.view, guests.view)
 
   // 화면 px / 배경 원본 px
   const scale = () => app.screen.width / BACKGROUND_SOURCE_WIDTH
@@ -69,6 +74,7 @@ export async function startApp() {
   app.renderer.on('resize', relayout)
 
   app.ticker.add((ticker) => {
+    couple.tick(scale(), app.screen.width * CHARACTER_SIZE_RATIO)
     guests.tick(ticker.deltaMS, walkArea(), scale(), app.screen.width * CHARACTER_SIZE_RATIO)
   })
 

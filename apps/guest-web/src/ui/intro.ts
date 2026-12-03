@@ -1,5 +1,13 @@
 import type { GuestbookInfo } from '@wedding/api'
+import groomSheetUrl from '../assets/couple/groom-idle.webp'
+import brideSheetUrl from '../assets/couple/bride-idle.webp'
+import { COUPLE_FRAME_MS } from '../config'
 import { h } from './dom'
+
+/** 대기 애니메이션 시트: 4열 x 3행, 칸을 화면에서 96px 로 보여 준다 (style.css 의 .intro-hero-sprite) */
+const SHEET_COLUMNS = 4
+const SHEET_FRAMES = 12
+const HERO_SIZE = 96
 
 /**
  * 입장 화면: 흐리게 깐 식장 배경 위에 예식 날짜, 신랑·신부 캐릭터와 하트, 이름, 입장 버튼.
@@ -23,6 +31,14 @@ export function showIntro(info: GuestbookInfo | null) {
     message.textContent = LOADING_MESSAGES[i]
   }, MESSAGE_INTERVAL_MS)
 
+  // 정원 단상과 같은 대기 애니메이션. 신부는 반 바퀴 늦게 시작해 둘이 똑같이 움직이지 않게
+  const groom = hero(groomSheetUrl, info?.groomName ?? '신랑', 0)
+  const bride = hero(brideSheetUrl, info?.brideName ?? '신부', SHEET_FRAMES / 2)
+  const animation = window.setInterval(() => {
+    groom.next()
+    bride.next()
+  }, COUPLE_FRAME_MS)
+
   const intro = h(
     'div',
     { class: 'intro' },
@@ -30,14 +46,15 @@ export function showIntro(info: GuestbookInfo | null) {
     h(
       'div',
       { class: 'intro-couple' },
-      hero('/hero/groom.png', info?.groomName ?? '신랑'),
+      groom.figure,
       h('img', { class: 'intro-heart', src: '/favicon.svg', alt: '' }),
-      hero('/hero/bride.png', info?.brideName ?? '신부'),
+      bride.figure,
     ),
     loading,
     h('p', { class: 'intro-footer' }, 'A gift from Chaewon 💗'),
   )
-  document.body.append(intro)
+  // 폰 크기 무대(#app) 안에 띄운다. PC 에서도 정원과 같은 크기로 보인다
+  document.querySelector('#app')!.append(intro)
 
   return {
     /** 정원이 준비되면 로딩(빙글 + 문구)을 입장 버튼으로 바꾼다. 누르면 입장 화면이 사라진다 */
@@ -47,15 +64,34 @@ export function showIntro(info: GuestbookInfo | null) {
       loading.replaceWith(button)
       button.addEventListener('click', () => {
         intro.classList.add('leaving')
-        window.setTimeout(() => intro.remove(), 300)
+        window.setTimeout(() => {
+          window.clearInterval(animation)
+          intro.remove()
+        }, 300)
         onEnter()
       })
     },
   }
 }
 
-function hero(src: string, name: string) {
-  return h('figure', { class: 'intro-hero' }, h('img', { src, alt: name }), h('figcaption', {}, name))
+/** 신랑 또는 신부 한 명: 시트를 배경으로 깐 칸 + 이름. next() 로 다음 프레임 */
+function hero(sheetUrl: string, name: string, startFrame: number) {
+  const sprite = h('div', { class: 'intro-hero-sprite', role: 'img', 'aria-label': name })
+  sprite.style.backgroundImage = `url(${sheetUrl})`
+  let frame = startFrame
+  const show = () => {
+    const x = (frame % SHEET_COLUMNS) * HERO_SIZE
+    const y = Math.floor(frame / SHEET_COLUMNS) * HERO_SIZE
+    sprite.style.backgroundPosition = `-${x}px -${y}px`
+  }
+  show()
+  return {
+    figure: h('figure', { class: 'intro-hero' }, sprite, h('figcaption', {}, name)),
+    next() {
+      frame = (frame + 1) % SHEET_FRAMES
+      show()
+    },
+  }
 }
 
 /** 2027-04-10T11:00:00+09:00 → 2027. 04. 10 SAT 11:00 (한국 시간 기준) */

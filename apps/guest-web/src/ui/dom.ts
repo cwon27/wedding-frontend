@@ -17,7 +17,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export function createModal(label: string) {
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': label })
   const overlay = h('div', { class: 'overlay', hidden: true }, panel)
-  document.body.append(overlay)
+  // 폰 크기 무대(#app) 안에 띄운다. PC 에서도 창 전체가 아니라 무대만 어둡게 덮는다
+  document.querySelector('#app')!.append(overlay)
   const close = () => {
     overlay.hidden = true
   }

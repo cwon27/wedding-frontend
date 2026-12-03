@@ -35,7 +35,8 @@ function h<K extends keyof HTMLElementTagNameMap>(
 export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter) => void) {
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': '캐릭터 만들기' })
   const overlay = h('div', { class: 'overlay', hidden: true }, panel)
-  document.body.append(overlay)
+  // 폰 크기 무대(#app) 안에 띄운다. PC 에서도 창 전체가 아니라 무대만 어둡게 덮는다
+  document.querySelector('#app')!.append(overlay)
 
   /** 마지막으로 받은 내 캐릭터. 없으면 null */
   let me: MyCharacter | null = null

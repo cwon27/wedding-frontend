@@ -15,17 +15,27 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #141210;
+  background: #000000;
   overscroll-behavior: none;
 }
 
 #app {
   position: fixed;
   inset: 0;
-  /* 휴대폰 화면 폭에 맞춘 세로형 무대. PC 에서는 가운데에 폰 크기로 보인다 */
-  max-width: 480px;
+  /* 휴대폰 화면 폭에 맞춘 세로형 무대. PC 에서는 가운데에 폰 크기로 보인다 (입장 화면도 이 안에) */
+  max-width: 540px;
   margin: 0 auto;
+  overflow: hidden;
+  background: #141210;
   touch-action: none;
+}
+
+/* 넓은 화면(PC)에서는 위아래를 조금 띄우고 모서리를 둥글게: 휴대폰을 세워 둔 것처럼 */
+@media (min-width: 600px) {
+  #app {
+    inset: 16px 0;
+    border-radius: 28px;
+  }
 }
 
 #app canvas {
@@ -103,9 +113,9 @@ body {
   cursor: pointer;
 }
 
-/* 입장 화면 */
+/* 입장 화면 (#app 안에 들어가 폰 크기 무대와 같은 크기) */
 .intro {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 20;
   display: grid;
@@ -157,10 +167,12 @@ body {
   margin: 0;
 }
 
-.intro-hero img {
+/* 대기 애니메이션 시트(4x3)를 배경으로 깔고 intro.ts 가 120ms 마다 background-position 을 옮긴다 */
+.intro-hero-sprite {
   width: 96px;
   height: 96px;
-  object-fit: contain;
+  background-size: 384px 288px; /* 시트 768x576 의 절반 = 칸 96px */
+  background-repeat: no-repeat;
 }
 
 .intro-heart {
@@ -208,8 +220,8 @@ body {
   position: absolute;
   bottom: calc(28px + env(safe-area-inset-bottom));
   margin: 0;
-  font-size: 14px;
-  opacity: 0.85;
+  font-size: 18px;
+  opacity: 0.9;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -360,9 +372,9 @@ body {
   cursor: pointer;
 }
 
-/* 캐릭터 만들기 창 */
+/* 캐릭터 만들기 창, 예식 안내, 갤러리 (#app 안에 들어가 폰 크기 무대만 덮는다) */
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 10;
   display: grid;
@@ -379,7 +391,7 @@ body {
   position: relative;
   box-sizing: border-box;
   width: min(100%, 420px);
-  max-height: calc(100dvh - 32px);
+  max-height: 100%; /* 무대(#app) 높이에서 overlay 여백을 뺀 만큼 */
   overflow-y: auto;
   padding: 28px 20px 20px;
   border: 1px solid var(--panel-border);

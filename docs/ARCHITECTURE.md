@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-02T11:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-03T01:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -183,6 +183,20 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 **말풍선**: 10~30초마다 저절로, 또는 캐릭터를 탭하면 메시지가 뜬다.
 크기 관련 값(글자 크기 등)은 화면 크기가 바뀔 때만 다시 계산해 글자를 매 프레임 다시 그리지 않는다.
 
+### scene/couple.ts: 단상 위 신랑·신부
+
+신랑·신부는 걷지 않고 단상 위 정해진 자리(`config.ts` 의 `COUPLE_SPOTS`, 배경 원본 좌표의 발 위치)에 서서
+대기 애니메이션(4x3 = 12프레임, 왼쪽 위부터 차례로)을 반복한다. 그림은 `assets/couple/*-idle.webp`.
+
+- 그림 만들기: 백엔드 레포 `tools/character-art` 의 `convert.py sheet` 로 192px 칸에 맞춘 뒤, 어색한 칸은 다른 칸으로 바꿔 넣었다.
+  무손실 webp 로 저장해 PNG 대비 용량을 줄였다.
+- 속도: `AnimatedSprite.animationSpeed` 는 "60fps 기준 한 틱에 몇 프레임" 단위라 `1000 / COUPLE_FRAME_MS / 60` (160ms = 약 0.104. 120ms 는 바쁘고 200ms 는 느려서 그 사이).
+  내부적으로 ticker 의 경과 시간을 반영하므로 폰 성능과 상관없이 같은 속도다.
+- 신부는 6프레임 늦게 시작해 두 사람이 똑같이 움직이지 않게 한다.
+- 크기는 하객과 같은 `CHARACTER_SIZE_RATIO`. 이름표는 예식 정보(`getGuestbook`)의 이름, 실패하면 "신랑"·"신부".
+- 하객은 `WALK_AREA.top`(단상 아래)부터만 다녀서 겹치지 않는다. 그리는 순서는 배경 → 신랑·신부 → 하객.
+- 두 사람은 꽃 장식(x 512) 양옆으로 가깝게 선다 (x 446 / 578). 이름표가 겹치지 않는 정도까지 붙였다.
+
 **GuestLayer.apply()**: 서버에서 받은 캐릭터를 보고 추가·교체·제거한다.
 
 | 서버 상태 | 정원 |
@@ -304,6 +318,7 @@ python tools/background/make_background.py
 | 하객 화면: 배경, 스크롤, 캐릭터 걷기, 말풍선, 만들기 창 | 동작 (fake 생성기 기준) |
 | 실제 AI 캐릭터 | 백엔드 Gemini 연결 후 확인 예정 |
 | 실패 이유별 화면, 실패 후 다시 만들기 (5번) | 동작 (브라우저 확인, 실패는 DB 값으로 흉내) |
+| 단상 위 신랑·신부 대기 애니메이션 | 동작 (브라우저 확인) |
 | 내 캐릭터 드래그 이동 | 미착수 |
 | 관리자 화면 | 틀만 |
 | 픽셀 폰트, 방명록 목록, 웨딩 갤러리, 식전 모드 | 미착수 |
@@ -358,11 +373,15 @@ npm run dev:soon    # "곧 열려요" 페이지 (apps/guest-web/.env.coming-soon
 ## 10. 입장 화면, 메뉴, 하단 버튼, 관리자 화면
 
 **입장 화면 (`ui/intro.ts`)**: 우리 식장 배경을 흐리고 어둡게 깐 위에(`.intro::before`, blur + brightness) 예식 날짜("2027. 04. 10 SAT 11:00"),
-신랑·신부 캐릭터(`public/hero/*.png`, 192px)와 💗 하트, 이름, 입장 버튼.
+신랑·신부(정원 단상과 같은 대기 애니메이션 시트를 CSS 배경으로 깔고 `COUPLE_FRAME_MS`(160ms) 마다 `background-position` 을 옮김)와 💗 하트, 이름, 입장 버튼.
 정원(배경, 하객 목록)을 뒤에서 불러오는 동안 버튼 자리에 빙글 도는 로딩과 1.8초마다 바뀌는 문구("촛불을 하나씩 켜고 있어요..." 등)를 두고,
 다 되면 "축하하러 들어가기" 버튼으로 바꾼다 (`intro.ready()`). 맨 아래에는 "A gift from Chaewon 💗".
 예시 방명록과 너무 같아 보이지 않게 배경, 문구, 아이콘을 우리 식장에 맞게 바꿨다.
 버튼과 메뉴는 **투명 유리** 스타일(반투명 어두운 바탕 + 흰 글씨 + 얇은 흰 테두리, `backdrop-filter: blur`): 정원과 캐릭터를 덜 가린다.
+
+**폰 크기 무대 (`#app`)**: 폭 최대 540px. PC 처럼 넓은 화면(600px 이상)에서는 위아래 16px 띄우고 모서리를 28px 둥글게 해 세워 둔 휴대폰처럼 보인다.
+입장 화면도 `#app` 안에 `position: absolute` 로 넣어 정원과 같은 크기로 보인다 (예전에는 창 전체를 덮었다).
+만들기 창, 예식 안내, 갤러리 같은 대화상자(`.overlay`)도 `#app` 안에 `position: absolute` 로 띄워 무대만 어둡게 덮는다. 창 높이는 무대 높이에 맞춘다(`max-height: 100%`).
 
 **폰트**: 예시 방명록과 같은 **Neo둥근모 Pro** (SIL OFL 1.1). 공식 웹 폰트 키트를 jsDelivr 에서 버전 고정(`@1.020`)으로 불러온다.
 PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려야 해서 `document.fonts.load()` 를 기다린 다음 정원을 만든다.

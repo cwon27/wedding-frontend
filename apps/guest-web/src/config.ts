@@ -24,3 +24,12 @@ export const SYNC_INTERVAL_MS = 10_000
 
 /** 캐릭터 만들기 화면에서 진행 상태를 확인하는 간격 */
 export const MY_CHARACTER_POLL_MS = 2_000
+
+/**
+ * 단상 위 신랑·신부가 서는 자리 (배경 원본 좌표, 발 위치).
+ * 가운데 꽃 장식을 사이에 두고 왼쪽 신랑, 오른쪽 신부. 하객은 단상 아래(WALK_AREA.top)로만 다녀서 겹치지 않는다.
+ */
+export const COUPLE_SPOTS = { groom: { x: 446, y: 625 }, bride: { x: 578, y: 625 } }
+
+/** 신랑·신부 대기 애니메이션 한 프레임 길이. 120ms 는 바쁘고 200ms 는 느려서 그 사이 (12프레임 한 바퀴 = 1.92초) */
+export const COUPLE_FRAME_MS = 160

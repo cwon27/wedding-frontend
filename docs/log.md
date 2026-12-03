@@ -6,6 +6,12 @@ type: Log
 
 <!-- 최신 날짜가 위. 한 줄에 무엇을, 어느 문서에, 근거가 무엇인지. -->
 
+## 2026-12-03
+
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 대화상자도 폰 무대 안에. 3장 — 신랑·신부 프레임 120ms → 160ms.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 신랑·신부 애니메이션, 폰 크기 무대(540px, PC 에서 둥근 모서리) 안으로 이동, 선물 문구 18px. 3장 — 신랑·신부 자리를 가깝게.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 단상 위 신랑·신부 대기 애니메이션(`scene/couple.ts`, `COUPLE_SPOTS`).
+
 ## 2026-12-02
 
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 로딩을 빙글 + 돌아가는 문구로, 맨 아래 선물 문구.

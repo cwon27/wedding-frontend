@@ -18,7 +18,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min)
 const WAITING_TEXT = '입장 대기 중...'
 
 /** 화면 전체와 같은 픽셀 폰트 (index.html 에서 불러온다) */
-const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
+export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
 
 /**
  * 하객 캐릭터 1명: 걷기 애니메이션 + 이름표 + 말풍선.
