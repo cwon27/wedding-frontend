@@ -1,6 +1,6 @@
 import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { FONT, isWideStage, WALK_SPEED } from '../config'
+import { bubbleZoom, characterBodySize, FONT, isWideStage, WALK_SPEED } from '../config'
 import { SpeechBubble } from './bubble'
 
 /** 스프라이트시트 행 = 방향 */
@@ -124,7 +124,7 @@ export class GuestSprite {
     if (size !== this.size) this.resize(size)
     if (this.bubblePending) {
       this.bubblePending = false
-      this.bubble.show(this.message(), size)
+      this.bubble.show(this.message(), size, bubbleZoom(size))
     }
     this.bubble.tick(dtMs)
 
@@ -141,11 +141,12 @@ export class GuestSprite {
   /** 화면 크기가 바뀌었을 때만 크기 관련 값을 다시 계산한다 (글자 다시 그리기 비용 절약) */
   private resize(size: number) {
     this.size = size
-    const frameScale = size / this.frames[0][0].height
+    const bodySize = characterBodySize(size) // 폰은 신랑·신부와 같은 1.25배
+    const frameScale = bodySize / this.frames[0][0].height
     this.body.scale.set(this.body.scale.x < 0 ? -frameScale : frameScale, frameScale)
     this.nameTag.style.fontSize = nameFontSize(size)
     this.nameTag.y = 2
-    this.bubble.view.y = -size - 4
+    this.bubble.view.y = -bodySize - 4
     if (this.bubble.visible) this.bubblePending = true // 크기가 바뀌면 새 크기로 다시 (글자도 처음부터)
   }
 

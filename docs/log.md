@@ -8,6 +8,7 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 폰에서 하객도 신랑·신부와 같은 1.25배 (`COUPLE_PHONE_SCALE` → `PHONE_CHARACTER_SCALE`, `characterBodySize`·`bubbleZoom`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 브라우저가 못 여는 사진은 `PhotoError` 로 안내, 경고 문구 위아래 여백.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 만들기 창 유효성 검사(사진 필수, 이름 10자·메시지 50자, 글자 수 표시, 빨간 테두리), 공유 상한 `CHARACTER_*_MAX_LENGTH`.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md), index — 프로젝트 이름에서 "도트" 를 빼 "웨딩 방명록" 으로 (화면 제목, 링크 미리보기 제목, 관리자 화면 제목).

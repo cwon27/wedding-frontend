@@ -35,11 +35,6 @@ export const COUPLE_SPOTS = { groom: { x: 432, y: 625 }, bride: { x: 592, y: 625
 /** 신랑·신부 대기 애니메이션 한 프레임 길이. 120ms 는 바쁘고 200ms 는 느려서 그 사이 (12프레임 한 바퀴 = 1.92초) */
 export const COUPLE_FRAME_MS = 160
 
-/**
- * 폰에서 신랑·신부를 하객보다 이만큼 크게 (말풍선 글자·여백도 같은 비율로). 주인공이라 눈에 띄게.
- * PC(넓은 무대)는 이미 충분히 커서 그대로 둔다. 이름표는 고정 크기라 키우지 않는다
- */
-export const COUPLE_PHONE_SCALE = 1.25
 
 /** 신랑·신부 말풍선: 한 번 떠 있는 시간과, 다음 사람이 말하기 전 쉬는 시간. 두 사람이 번갈아 말해 겹치지 않는다 */
 export const COUPLE_BUBBLE_MS = 4000
@@ -59,3 +54,15 @@ export const AWAY_RELOAD_MS = 5 * 60 * 1000
  */
 export const WIDE_CHARACTER_SIZE = 80
 export const isWideStage = (characterSize: number) => characterSize >= WIDE_CHARACTER_SIZE
+
+/**
+ * 폰에서 캐릭터(신랑·신부와 하객 모두)를 기준 크기보다 이만큼 크게 그린다. 말풍선 글자·여백도 같은 비율로.
+ * 처음엔 신랑·신부만 키웠는데, 하객 그림체를 신랑 몸통에 맞추고 나니 하객만 작아 보여서 모두 같게 했다.
+ * PC(넓은 무대)는 이미 충분히 커서 그대로 둔다. 이름표는 고정 크기라 키우지 않는다
+ */
+export const PHONE_CHARACTER_SCALE = 1.25
+
+/** 캐릭터 그림을 그릴 크기. size(화면 폭 × CHARACTER_SIZE_RATIO)는 폰/PC 구분과 이름표 크기에 그대로 쓴다 */
+export const characterBodySize = (size: number) => (isWideStage(size) ? size : Math.round(size * PHONE_CHARACTER_SCALE))
+/** 말풍선 글자·여백 배율 (characterBodySize 와 같은 비율) */
+export const bubbleZoom = (size: number) => (isWideStage(size) ? 1 : PHONE_CHARACTER_SCALE)
