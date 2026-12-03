@@ -51,7 +51,9 @@ export function showIntro(info: GuestbookInfo | null) {
       h('img', { class: 'intro-heart', src: '/favicon.svg', alt: '' }),
       bride.figure,
     ),
-    loading,
+    // 로딩(빙글 + 문구)과 버튼은 높이가 달라서, 그대로 바꿔 끼우면 가운데 정렬이 다시 계산돼 신랑·신부가 움직인다.
+    // 높이가 고정된 칸에 넣고 칸 안에서만 바꾼다
+    h('div', { class: 'intro-slot' }, loading),
     h('p', { class: 'intro-footer' }, 'A gift from Chaewon 💗'),
   )
   // 폰 크기 무대(#app) 안에 띄운다. PC 에서도 정원과 같은 크기로 보인다

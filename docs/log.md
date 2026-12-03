@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-03
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 신랑·신부가 로딩→버튼 때 움직이던 문제(고정 높이 칸), 입장 시 아래 버튼 서서히.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 버튼이 0.7초 서서히 나타나게.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 5분 넘게 떠나 있다 돌아오면·그래픽이 끊기면 자동 새로고침 (`autoReload.ts`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 말풍선을 흰 바탕·얇은 테두리로 다시 그리고, 글자와 함께 말풍선도 커지게.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 픽셀 말풍선(직접 그린 9-slice 그림) + 한 글자씩 나오기 (`SpeechBubble`, `tools/bubble`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 창이 열리면 위 메뉴·아래 버튼이 빠져나가고 닫으면 미끄러져 돌아오는 애니메이션.

@@ -1,5 +1,6 @@
 import { Application, Container } from 'pixi.js'
 import { createApiClient } from '@wedding/api'
+import { enableAutoReload } from './autoReload'
 import {
   BACKGROUND_SOURCE_WIDTH,
   CHARACTER_SIZE_RATIO,
@@ -41,6 +42,7 @@ export async function startApp() {
     autoDensity: true,
   })
   root.appendChild(app.canvas)
+  enableAutoReload(app.canvas)
 
   // world: 스크롤로 함께 움직이는 것들 (배경, 캐릭터). UI 는 world 밖(HTML)에 둔다
   const world = new Container()
@@ -137,6 +139,13 @@ export async function startApp() {
 
   root.append(h('div', { class: 'menu' }, menuButton, menuItems), h('div', { class: 'bottom-bar' }, createButton, infoButton))
   watchOverlays(root)
-  intro.ready(() => undefined)
+  // 입장하면 아래 버튼 두 개가 서서히 나타난다 (예시 방명록과 같은 0.48초)
+  const bottomBar = root.querySelector<HTMLElement>('.bottom-bar')!
+  bottomBar.style.opacity = '0' // 입장 화면 뒤에서 먼저 보이지 않게
+  intro.ready(() => {
+    bottomBar.style.opacity = ''
+    bottomBar.classList.add('is-entering')
+    bottomBar.addEventListener('animationend', () => bottomBar.classList.remove('is-entering'), { once: true })
+  })
 }
 

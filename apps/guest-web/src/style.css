@@ -79,6 +79,23 @@ body {
   cursor: default;
 }
 
+/* 입장할 때 아래 버튼 두 개가 서서히 (예시 방명록과 같은 0.48초) */
+.bottom-bar.is-entering {
+  animation: bottom-bar-enter 0.48s ease both;
+}
+
+@keyframes bottom-bar-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-bar.is-entering {
+    animation: none;
+  }
+}
+
 .bottom-bar {
   position: absolute;
   left: 12px;
@@ -283,9 +300,32 @@ body {
 }
 
 .intro-enter {
+  /* 로딩이 끝나고 버튼이 생길 때 서서히 나타난다 (예시 방명록과 같은 0.7초, 일정한 속도).
+     both: 시작 전에도 투명(0%) 상태를 유지해 깜빡 보였다 사라지는 일이 없다 */
+  animation: intro-enter-appear 0.7s linear both;
   min-width: 280px;
   padding: 15px 12px;
   font-size: 17px;
+}
+
+@keyframes intro-enter-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-enter {
+    animation: none;
+  }
+}
+
+/* 로딩과 버튼이 번갈아 들어가는 칸. 둘 중 큰 쪽(로딩 69px)보다 높게 고정해서 바꿔 끼워도 가운데 정렬이 그대로다 */
+.intro-slot {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  height: 72px;
 }
 
 /* 입장 화면 로딩: 빙글 도는 원 + 돌아가는 문구 (버튼과 같은 자리) */

@@ -41,3 +41,6 @@ export const COUPLE_BUBBLE_GAP_MS = 1500
 
 /** 캔버스 글자(이름표, 말풍선) 폰트. 화면 전체와 같은 픽셀 폰트 (index.html 에서 불러온다) */
 export const FONT = ['NeoDunggeunmo Pro', 'sans-serif']
+
+/** 다른 앱·탭에 이만큼 넘게 있다가 돌아오면 새로고침해서 입장 화면부터 (예시 방명록과 같은 5분) */
+export const AWAY_RELOAD_MS = 5 * 60 * 1000
