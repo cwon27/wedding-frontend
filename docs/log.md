@@ -8,6 +8,11 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 사진 화면에 동의 체크박스(필수 2, 선택 1, 전체 동의), 자리 다 참 안내를 두 줄로. 근거: 사용자 결정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 서버 AI 작업 자리가 다 차면(동시 3개) 만들기 창 대신 안내 (`getCapacity`). 근거: 사용자 결정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 만들기 창 사진 화면에 사진 고르기 주의사항 5가지와 "사진은 만든 직후 삭제" 안내. 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·6장 — 입장 대기 자리를 단상 아래 → 꽃길 가운데(`WAITING_SPOT`)로. 근거: 신랑·신부를 가림(사용자).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 새로 입장 대기하는 캐릭터가 위에서 떨어지며 나타남 (`DROP`: 0.65초 낙하 + 0.22초 납작). 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·6장 — 만들기 창: 후보 4장 고르기 → 캐릭터 1장, 만드는 중에는 칸 하나, 다 되면 바로 이름·메시지 입력(뒤로 버튼 없음). 근거: 사용자 요청, 백엔드 `CANDIDATE_COUNT = 1`.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 새 걷기 시트는 0번 칸만 정지 그림 (`WALK_STILL_FRAMES` 2 → 1). 근거: 백엔드가 6포즈를 배치표로 12칸에 놓도록 바뀜.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 걷기 한 바퀴마다 정지 칸에서 1~2초 멈춤 (`WALK_PAUSE_MS`, `WALK_STILL_FRAMES`).

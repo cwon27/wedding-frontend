@@ -8,6 +8,37 @@ import {
 import { MY_CHARACTER_POLL_MS } from '../config'
 import { fillPanel, h } from './dom'
 import { PhotoError, shrinkPhoto } from './photo'
+import { showToast } from './toast'
+
+/** 서버의 AI 작업 자리가 다 찼을 때 만들기 창 대신 띄우는 안내 */
+const BUSY_MESSAGE = '다른 하객이 먼저 캐릭터를 만들고 있어요.\n잠시 후 다시 눌러 주세요!'
+
+/**
+ * 사진 고르기 화면의 동의. 필수 두 개가 없으면 만들 수 없다 (서버도 한 번 더 확인).
+ * 포트폴리오는 선택이라 미리 체크해 두지 않는다 (선택 동의를 기본으로 켜 두면 동의를 받은 것으로 보기 어렵다).
+ */
+const CONSENTS = [
+  {
+    key: 'privacy',
+    label: '[필수] 개인정보 수집·이용 동의',
+    required: true,
+    detail:
+      '사진·이름·메시지를 캐릭터 제작과 방명록 표시에 사용해요. 사진은 캐릭터를 만든 직후 삭제되고, 캐릭터와 메시지는 방명록 운영이 끝나면 삭제돼요.',
+  },
+  {
+    key: 'overseas',
+    label: '[필수] 국외 이전 동의 (Google Gemini)',
+    required: true,
+    detail: '캐릭터를 만들기 위해 사진을 Google(미국)의 AI 서비스로 보내요. AI 학습에는 쓰이지 않아요.',
+  },
+  {
+    key: 'portfolio',
+    label: '[선택] 포트폴리오 활용 동의',
+    required: false,
+    detail:
+      '만들어진 캐릭터와 방명록 화면(이름·메시지 포함)을 제작자 포트폴리오에 쓸 수 있어요. 원본 사진은 이미 삭제되어 쓰이지 않아요. 동의하지 않아도 캐릭터는 똑같이 만들 수 있어요.',
+  },
+] as const
 
 /**
  * 캐릭터 만들기 창. 순서:
@@ -38,16 +69,36 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     overlay.hidden = true
   }
 
+  /**
+   * 창 열기. 아직 캐릭터가 없는 하객은 서버의 AI 작업 자리가 남았을 때만 연다 — 다 찼으면(동시에 3개) 창 대신 안내만.
+   * 이미 만들고 있거나 만든 하객은 상관없이 연다 (진행 상황을 봐야 하니까).
+   * 창을 띄우기 전에 서버에 먼저 물어서, 열렸다가 바로 닫히는 일이 없게 한다.
+   */
   async function open() {
-    overlay.hidden = false
-    render(h('p', { class: 'muted' }, '불러오는 중...'))
+    let current: MyCharacter | null = null
     try {
-      me = await api.getMyCharacter()
-      show(me)
+      current = await api.getMyCharacter()
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'NO_CHARACTER') renderPhoto()
-      else renderError(e)
+      if (!(e instanceof ApiError && e.code === 'NO_CHARACTER')) {
+        overlay.hidden = false
+        renderError(e)
+        return
+      }
     }
+    if (current === null) {
+      const busy = await api
+        .getCapacity()
+        .then((c) => c.busy)
+        .catch(() => false) // 확인을 못 하면 막지 않는다 (사진을 보낼 때 서버가 한 번 더 막는다)
+      if (busy) {
+        showToast(BUSY_MESSAGE)
+        return
+      }
+    }
+    me = current
+    overlay.hidden = false
+    if (current) show(current)
+    else renderPhoto()
     schedulePoll()
   }
 
@@ -122,6 +173,66 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     return picker
   }
 
+  /**
+   * 사진 고르기 주의사항. AI 가 사진 속 사람을 그대로 옮기기 때문에 사진에 따라 결과가 크게 달라진다
+   * (여러 명이면 엉뚱한 사람, 얼굴이 작거나 흐리면 덜 닮음, 전신이 아니면 옷을 지어냄).
+   */
+  function photoTips() {
+    const tips = [
+      '나 혼자 나온 사진',
+      '되도록 전신이 나온 사진',
+      '얼굴이 잘 보이는 사진',
+      '너무 흐리거나 어둡지 않은 사진',
+      '본인 사진만 사용해 주세요 (다른 사람 사진은 안 돼요)',
+    ]
+    return h(
+      'div',
+      { class: 'photo-tips' },
+      h('p', { class: 'photo-tips-title' }, '이런 사진이 좋아요'),
+      h('ul', {}, ...tips.map((tip) => h('li', {}, tip))),
+      h('p', { class: 'photo-tips-note' }, '올린 사진은 캐릭터를 만든 직후 바로 삭제돼요.'),
+    )
+  }
+
+  /** 동의 체크박스들 + 전체 동의. 각 항목은 "보기" 를 누르면 내용이 펼쳐진다 */
+  function consentBox() {
+    const boxes = CONSENTS.map((c) => {
+      const input = h('input', { type: 'checkbox' })
+      // 문장마다 줄을 바꿔 읽기 쉽게 (마침표 뒤 공백 → 줄바꿈, CSS white-space: pre-line)
+      const detail = h('p', { class: 'consent-detail', hidden: true }, c.detail.replace(/\.\s+/g, '.\n'))
+      const toggle = h('button', { type: 'button', class: 'consent-toggle' }, '보기')
+      toggle.addEventListener('click', () => {
+        detail.hidden = !detail.hidden
+        toggle.textContent = detail.hidden ? '보기' : '닫기'
+      })
+      const row = h('div', { class: 'consent-row' }, h('label', {}, input, h('span', {}, c.label)), toggle)
+      return { ...c, input, view: h('div', { class: 'consent' }, row, detail) }
+    })
+    const all = h('input', { type: 'checkbox' })
+    const sync = () => {
+      all.checked = boxes.every((b) => b.input.checked)
+      view.classList.remove('invalid')
+    }
+    all.addEventListener('change', () => {
+      for (const b of boxes) b.input.checked = all.checked
+      sync()
+    })
+    for (const b of boxes) b.input.addEventListener('change', sync)
+    const view = h(
+      'div',
+      { class: 'consents' },
+      h('label', { class: 'consent-all' }, all, h('span', {}, '전체 동의')),
+      ...boxes.map((b) => b.view),
+    )
+    const checked = (key: string) => boxes.find((b) => b.key === key)!.input.checked
+    return {
+      view,
+      /** 필수 동의를 다 했는지 */
+      requiredOk: () => boxes.every((b) => !b.required || b.input.checked),
+      value: () => ({ privacy: checked('privacy'), overseas: checked('overseas'), portfolio: checked('portfolio') }),
+    }
+  }
+
   /** 1. 사진 올리기 */
   function renderPhoto() {
     let photoFile: File | null = null
@@ -133,16 +244,22 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       error.textContent = ''
       picker.classList.remove('invalid')
     })
+    const consents = consentBox()
     submit.addEventListener('click', async () => {
       if (!photoFile) {
         error.textContent = '사진을 선택해 주세요.'
         picker.classList.add('invalid')
         return
       }
+      if (!consents.requiredOk()) {
+        error.textContent = '필수 동의 항목에 체크해 주세요.'
+        consents.view.classList.add('invalid')
+        return
+      }
       submit.disabled = true
       error.textContent = ''
       try {
-        me = await api.createCharacter({ photo: await shrinkPhoto(photoFile) })
+        me = await api.createCharacter({ photo: await shrinkPhoto(photoFile), consent: consents.value() })
         show(me)
         schedulePoll()
       } catch (err) {
@@ -152,8 +269,10 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     })
     render(
       h('h2', {}, '🎨 캐릭터 만들기'),
-      h('p', { class: 'muted' }, '얼굴이 잘 보이는 사진을 올리면 나를 닮은 캐릭터를 만들어 드려요.'),
+      h('p', { class: 'muted' }, '사진을 올리면 나를 닮은 캐릭터를 만들어 드려요.'),
+      photoTips(),
       picker,
+      consents.view,
       error,
       submit,
     )

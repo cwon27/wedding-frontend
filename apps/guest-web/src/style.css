@@ -1203,6 +1203,9 @@ body {
   /* left: 50% 로 놓으면 남은 폭이 절반뿐이라 글자가 여러 줄로 꺾인다 → 글자 길이만큼 넓히고 무대 폭에서 멈춘다 */
   width: max-content;
   max-width: calc(100% - 48px);
+  /* 안내 문구의 \n 에서 줄을 바꾼다 (자리가 다 찼을 때의 두 줄 안내) */
+  white-space: pre-line;
+  text-align: center;
   padding: 12px 20px;
   border-radius: 12px;
   background: rgb(18 18 22 / 0.88);
@@ -1229,4 +1232,98 @@ body {
   to {
     opacity: 0;
   }
+}
+
+/* 만들기 창: 사진 고르기 주의사항 */
+.photo-tips {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-fill);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.photo-tips-title {
+  margin: 0 0 6px;
+  color: var(--soft);
+  font-weight: 700;
+}
+
+.photo-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--soft);
+}
+
+.photo-tips-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 만들기 창: 동의 체크박스 */
+.consents {
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-fill);
+  font-size: 13px;
+  text-align: left;
+}
+
+.consents.invalid {
+  border-color: var(--error);
+}
+
+.consents label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.consents input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.consent-all {
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--panel-border);
+  font-weight: 700;
+}
+
+.consent-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--soft);
+}
+
+.consent-toggle {
+  flex: none;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.consent-detail {
+  margin: 0 0 6px 26px;
+  white-space: pre-line;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }

@@ -27,6 +27,12 @@ export const WALK_STILL_FRAMES = 1
 /** 한 걸음 바퀴마다 정지 그림으로 서 있는 시간 (이 사이에서 무작위) */
 export const WALK_PAUSE_MS = { min: 1000, max: 2000 }
 
+/**
+ * 새 캐릭터가 "입장 대기" 로 정원에 나타날 때 위에서 떨어지는 연출.
+ * 높이는 배경 원본 px, 떨어지는 시간 동안 점점 빨라지고(중력처럼), 닿으면 잠깐 납작해졌다 돌아온다.
+ */
+export const DROP = { height: 320, fallMs: 650, landMs: 220, squash: 0.78 }
+
 /** 새 하객 캐릭터를 확인하는 간격 */
 export const SYNC_INTERVAL_MS = 10_000
 
@@ -39,6 +45,12 @@ export const MY_CHARACTER_POLL_MS = 2_000
  */
 // 이름표가 16px 고정이라 가장 좁은 폰(375px, 배율 0.37)에서도 "문형준" "김채송" 이 겹치지 않는 간격 (±80)
 export const COUPLE_SPOTS = { groom: { x: 432, y: 625 }, bride: { x: 592, y: 625 } }
+
+/**
+ * "입장 대기 중" 캐릭터가 서는(떨어지는) 자리: 꽃길 한가운데, 폰 첫 화면의 세로 가운데쯤 (배경 원본 좌표, 발 위치).
+ * 예전엔 단상 바로 아래(y 700~760)라 신랑·신부 이름표와 말풍선을 가렸다. 여러 명이 겹치지 않게 ±spread 안에서 무작위.
+ */
+export const WAITING_SPOT = { x: 512, y: 1100, spreadX: 40, spreadY: 40 }
 
 /** 신랑·신부 대기 애니메이션 한 프레임 길이. 120ms 는 바쁘고 200ms 는 느려서 그 사이 (12프레임 한 바퀴 = 1.92초) */
 export const COUPLE_FRAME_MS = 160

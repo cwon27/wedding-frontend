@@ -1,6 +1,6 @@
 import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { bubbleZoom, characterBodySize, FONT, isWideStage, WALK_FRAME_MS, WALK_PAUSE_MS, WALK_SPEED, WALK_STILL_FRAMES } from '../config'
+import { bubbleZoom, characterBodySize, DROP, FONT, isWideStage, WAITING_SPOT, WALK_FRAME_MS, WALK_PAUSE_MS, WALK_SPEED, WALK_STILL_FRAMES } from '../config'
 import { SpeechBubble } from './bubble'
 
 
@@ -36,7 +36,7 @@ export const NAME_STYLE = {
  * 하객 캐릭터 1명: 걷기 애니메이션 + 이름표 + 말풍선.
  * 위치는 배경 원본 좌표로 들고 있다가 그릴 때 화면 배율을 곱한다 (화면 크기가 바뀌어도 자리 유지).
  *
- * 대기 모드(waiting): 후보를 골랐지만 걷기 시트가 아직일 때. 고른 정지 그림 한 장으로 단상 앞에 서서
+ * 대기 모드(waiting): 후보를 골랐지만 걷기 시트가 아직일 때. 고른 정지 그림 한 장으로 꽃길 가운데(WAITING_SPOT)에 서서
  * "입장 대기 중..." 말풍선을 계속 띄운다. 걷기 시트가 준비되면 GuestLayer 가 같은 자리에 걷는 캐릭터로 바꾼다.
  */
 export class GuestSprite {
@@ -60,20 +60,23 @@ export class GuestSprite {
   private data: Character
   /** 걷기 시트 대신 정지 그림으로 서서 기다리는 중 */
   readonly waiting: boolean
+  /** 떨어지는 연출이 시작된 뒤 지난 시간. null 이면 연출 없음(또는 끝남) */
+  private dropMs: number | null = null
 
   /**
    * @param image 걷기 시트, 대기 모드면 고른 정지 그림
-   * @param at    처음 서 있을 자리. 없으면 대기 모드는 단상 앞, 그 외는 정원 아무 곳
+   * @param at    처음 서 있을 자리. 없으면 대기 모드는 꽃길 가운데(WAITING_SPOT), 그 외는 정원 아무 곳
+   * @param drop  위에서 떨어지며 나타날지 (정원을 연 뒤 새로 입장 대기하는 캐릭터)
    */
-  constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }) {
+  constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }, drop = false) {
     this.data = data
     this.waiting = data.status !== 'complete'
     // 걷기 시트는 한 방향(오른쪽 보기)의 걷기 동작 12칸이다. 행이 방향이 아니라, 왼쪽 위부터 차례로 한 번 걷는 동작
     // (예전에는 행마다 앞/옆/뒤 방향이었다 — 앞·뒷모습을 AI 가 지어내면 칸마다 다른 사람처럼 보여서 바꿨다)
     this.frames = this.waiting ? sliceSheet(image, 1, 1) : sliceSheet(image, data.sprite!.columns, data.sprite!.rows)
-    const center = (area.left + area.right) / 2
-    this.x = at?.x ?? (this.waiting ? center + rand(-80, 80) : rand(area.left, area.right))
-    this.y = at?.y ?? (this.waiting ? area.top + rand(0, 60) : rand(area.top, area.bottom))
+    const spot = WAITING_SPOT
+    this.x = at?.x ?? (this.waiting ? spot.x + rand(-spot.spreadX, spot.spreadX) : rand(area.left, area.right))
+    this.y = at?.y ?? (this.waiting ? spot.y + rand(-spot.spreadY, spot.spreadY) : rand(area.top, area.bottom))
 
     this.body = new AnimatedSprite(this.frames)
     this.body.anchor.set(0.5, 1) // 발 위치가 기준점
@@ -93,6 +96,11 @@ export class GuestSprite {
     this.nameTag.anchor.set(0.5, 0)
 
     this.bubblePending = this.waiting // 대기 모드는 "입장 대기 중..." 을 계속 띄운다
+    // 움직임 줄이기 설정을 켠 사람에게는 연출 없이 바로 보인다
+    if (drop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.dropMs = 0
+      this.nameTag.visible = false // 이름표와 말풍선은 땅에 닿은 뒤에
+    }
     this.view.addChild(this.body, this.nameTag, this.bubble.view)
     this.view.eventMode = 'static'
     this.view.cursor = 'pointer'
@@ -121,12 +129,16 @@ export class GuestSprite {
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 */
   tick(dtMs: number, area: WalkArea, scale: number, size: number) {
+    if (size !== this.size) this.resize(size)
+    if (this.dropMs !== null) {
+      this.dropTick(dtMs, scale)
+      return
+    }
     if (!this.waiting) {
       this.walk(dtMs, area)
       this.talk(dtMs)
     }
 
-    if (size !== this.size) this.resize(size)
     if (this.bubblePending) {
       this.bubblePending = false
       this.bubble.show(this.message(), size, bubbleZoom(size))
@@ -136,6 +148,33 @@ export class GuestSprite {
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round(this.y * scale)
     this.view.zIndex = this.view.y // 아래쪽 캐릭터가 위쪽 캐릭터를 가린다
+  }
+
+  /**
+   * 떨어지는 연출: 처음 fallMs 동안 위(DROP.height)에서 제자리로 점점 빨라지며(t²) 떨어지고,
+   * 닿으면 landMs 동안 납작했다가(세로 squash, 가로는 반대로 조금 넓게) 돌아온다. 끝나면 이름표·말풍선.
+   * view 의 기준점이 발이라 세로로 줄여도 발은 바닥에 붙어 있다.
+   */
+  private dropTick(dtMs: number, scale: number) {
+    this.dropMs! += dtMs
+    const t = this.dropMs!
+    let offset = 0
+    let squash = 1
+    if (t < DROP.fallMs) {
+      const p = t / DROP.fallMs
+      offset = DROP.height * (1 - p * p)
+    } else if (t < DROP.fallMs + DROP.landMs) {
+      const p = (t - DROP.fallMs) / DROP.landMs
+      squash = DROP.squash + (1 - DROP.squash) * p // 납작 → 원래대로
+    } else {
+      this.dropMs = null
+      this.nameTag.visible = true
+      this.bubblePending = this.waiting
+    }
+    this.view.scale.set(2 - squash, squash)
+    this.view.x = Math.round(this.x * scale)
+    this.view.y = Math.round((this.y - offset) * scale)
+    this.view.zIndex = Math.round(this.y * scale) // 떨어지는 동안에도 앞뒤 순서는 서 있을 자리 기준
   }
 
   destroy() {

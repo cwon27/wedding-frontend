@@ -82,11 +82,22 @@ export function createApiClient(baseUrl = '') {
       return request<CharacterSyncResponse>(`/api/characters${query}`)
     },
 
-    /** 사진으로 만들기 시작. 이름과 메시지는 후보를 고를 때(choose) 보낸다 */
-    createCharacter(input: { photo: Blob }) {
+    /**
+     * 사진으로 만들기 시작. 이름과 메시지는 후보를 고를 때(choose) 보낸다.
+     * 동의: privacy·overseas 는 필수(서버도 확인, 없으면 CONSENT_REQUIRED), portfolio 는 선택
+     */
+    createCharacter(input: { photo: Blob; consent: { privacy: boolean; overseas: boolean; portfolio: boolean } }) {
       const form = new FormData()
       form.append('photo', input.photo, 'photo.jpg')
+      form.append('privacyConsent', String(input.consent.privacy))
+      form.append('overseasConsent', String(input.consent.overseas))
+      form.append('portfolioConsent', String(input.consent.portfolio))
       return request<MyCharacter>('/api/characters', { method: 'POST', body: form })
+    },
+
+    /** AI 작업 자리가 다 찼는지 (서버는 동시에 3개까지 만든다). 차 있으면 새 캐릭터 만들기를 받지 않는다 */
+    getCapacity() {
+      return request<{ busy: boolean }>('/api/characters/capacity')
     },
 
     /** 이 기기에서 만든 캐릭터. 없으면 ApiError(code: NO_CHARACTER) */

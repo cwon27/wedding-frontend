@@ -19,6 +19,8 @@ export class GuestLayer {
   readonly view = new Container({ sortableChildren: true })
   private readonly guests = new Map<string, GuestSprite>()
   private readonly loading = new Set<string>()
+  /** 첫 불러오기가 끝났는지. 그 뒤에 새로 나타나는 입장 대기 캐릭터만 떨어지는 연출을 한다 */
+  private loaded = false
 
   get count() {
     return this.guests.size + this.loading.size
@@ -27,6 +29,7 @@ export class GuestLayer {
   /** 서버에서 받은 캐릭터를 추가/갱신/제거한다 */
   async apply(characters: Character[], area: WalkArea) {
     await Promise.all(characters.map((c) => this.applyOne(c, area)))
+    this.loaded = true
   }
 
   /** 특정 캐릭터의 말풍선을 띄운다 (방금 만든 내 캐릭터 등) */
@@ -58,7 +61,9 @@ export class GuestLayer {
     this.loading.add(c.id)
     try {
       const image = await Assets.load<Texture>(imageOf(c))
-      const guest = new GuestSprite(c, image, area, existing?.position)
+      // 정원을 연 뒤 새로 "입장 대기" 로 나타나면 위에서 떨어진다 (처음 열 때 이미 있던 캐릭터, 대기 → 걷기 교체는 그대로)
+      const drop = this.loaded && !existing && c.status === 'pending_sprite'
+      const guest = new GuestSprite(c, image, area, existing?.position, drop)
       if (existing) {
         existing.destroy()
       }
