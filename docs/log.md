@@ -8,6 +8,8 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 삭제는 정원·목록에서만 빠지고 내용은 남음(복구 가능), 동의 문구: 포트폴리오 비동의만 2027-05-01 삭제. 근거: 사용자 정정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·4·10장 — 관리자 하객 탭 숨기기 → 삭제, 하객 화면은 `deleted` 로 정원·목록에서 뺌, 사진 주의사항에 만 14세 미만 안내, 동의 문구에 삭제 날짜(2027-05-01). 근거: 사용자 결정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 사진 화면에 동의 체크박스(필수 2, 선택 1, 전체 동의), 자리 다 참 안내를 두 줄로. 근거: 사용자 결정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 서버 AI 작업 자리가 다 차면(동시 3개) 만들기 창 대신 안내 (`getCapacity`). 근거: 사용자 결정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 만들기 창 사진 화면에 사진 고르기 주의사항 5가지와 "사진은 만든 직후 삭제" 안내. 근거: 사용자 요청.

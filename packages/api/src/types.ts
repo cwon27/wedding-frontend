@@ -21,7 +21,7 @@ export interface Character {
   status: CharacterStatus
   imageUrl: string | null // 정지 이미지 (선택한 후보)
   sprite: SpriteSheet | null
-  hidden: boolean // 관리자가 숨김 처리. 하객 화면 목록에서는 숨긴 캐릭터의 name·dialogue·imageUrl·sprite 가 null 로 온다
+  deleted: boolean // 관리자가 삭제했거나 보관 기간(2027-05-01)이 끝난 포트폴리오 비동의 캐릭터. 하객 화면 목록에서는 name·dialogue·imageUrl·sprite 가 null 로 온다 (정원에서 빼라는 표시)
   createdAt: string
 }
 

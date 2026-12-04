@@ -4,7 +4,7 @@ import { createModal, h } from './dom'
 const TITLE = '📖 방명록 목록'
 
 /** 정원에 나온 하객(이름을 쓰고 캐릭터를 고른 사람)만. 정원(guests.ts)의 기준과 같다 */
-const isListed = (c: Character) => !c.hidden && c.name !== null && (c.status === 'complete' || c.status === 'pending_sprite')
+const isListed = (c: Character) => !c.deleted && c.name !== null && (c.status === 'complete' || c.status === 'pending_sprite')
 
 /** 방명록 목록: 하객 캐릭터, 이름, 축하 메시지를 최신순으로 */
 export function createGuestList(api: ApiClient) {

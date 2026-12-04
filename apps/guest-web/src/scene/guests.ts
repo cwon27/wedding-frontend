@@ -4,10 +4,10 @@ import { GuestSprite, type WalkArea } from './guest'
 
 /**
  * 정원에 보일 캐릭터: 걷기 시트까지 완성됐거나, 후보를 골라 걷기 시트를 기다리는 중(정지 그림으로 대기).
- * 후보를 고르기 전(이름이 없음), 실패, 숨김은 보이지 않는다.
+ * 후보를 고르기 전(이름이 없음), 실패, 삭제 표시는 보이지 않는다 (삭제는 다른 하객 화면에서도 10초 안에 빠진다).
  */
 const isVisible = (c: Character) =>
-  !c.hidden &&
+  !c.deleted &&
   c.name !== null &&
   ((c.status === 'complete' && c.sprite !== null) || (c.status === 'pending_sprite' && c.imageUrl !== null))
 

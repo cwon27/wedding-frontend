@@ -548,10 +548,6 @@ button:disabled {
   background: var(--surface);
 }
 
-.character.is-hidden {
-  opacity: 0.5; /* 숨긴 캐릭터는 흐리게 */
-}
-
 .character img,
 .character .no-image {
   width: 56px;
@@ -611,8 +607,7 @@ button:disabled {
   color: var(--ok);
 }
 
-.badge.is-failed,
-.badge.is-hidden {
+.badge.is-failed {
   background: rgb(255 138 128 / 0.12);
   color: var(--danger);
 }

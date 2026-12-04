@@ -157,15 +157,10 @@ export function createAdminClient(token: string, baseUrl = '') {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photoIds }),
       }),
-    /** 하객 캐릭터 전부 (숨긴 것 포함, 최신순). 숨긴 것도 이름·메시지가 그대로 온다 */
+    /** 하객 캐릭터 (삭제한 것은 빼고, 최신순) */
     getCharacters: () => request<Character[]>('/api/admin/characters'),
-    /** 숨기기 / 다시 보이기. 하객 화면은 10초 안에 정원에서 빼거나 다시 넣는다 */
-    setCharacterHidden: (id: string, hidden: boolean) =>
-      request<Character>(`/api/admin/characters/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hidden }),
-      }),
+    /** 삭제: 정원·방명록 목록에서 뺀다 (하객 화면은 10초 안에 반영). 내용은 서버에 남아 복구할 수 있다 */
+    deleteCharacter: (id: string) => request<void>(`/api/admin/characters/${id}`, { method: 'DELETE' }),
   }
 }
 

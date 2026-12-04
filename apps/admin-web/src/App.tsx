@@ -489,12 +489,14 @@ function CharactersPage({ api }: { api: AdminClient }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const toggle = async (c: Character) => {
-    if (!c.hidden && !window.confirm(`"${c.name ?? '(이름 없음)'}" 캐릭터를 숨길까요? 정원과 방명록 목록에서 사라져요.`)) return
+  /** 하객의 삭제 요청이나 부적절한 캐릭터에 쓴다. 정원·방명록 목록에서만 빠지고 내용은 남는다(복구 가능) */
+  const remove = async (c: Character) => {
+    if (!window.confirm(`"${c.name ?? '(이름 없음)'}" 캐릭터를 삭제할까요?
+정원과 방명록 목록에서 사라져요.`)) return
     setBusy(c.id)
     try {
-      const updated = await api.setCharacterHidden(c.id, !c.hidden)
-      setList((prev) => prev?.map((x) => (x.id === updated.id ? updated : x)) ?? null)
+      await api.deleteCharacter(c.id)
+      setList((prev) => prev?.filter((x) => x.id !== c.id) ?? null)
       setMessage('')
     } catch (e) {
       setMessage(errorText(e))
@@ -504,32 +506,31 @@ function CharactersPage({ api }: { api: AdminClient }) {
   }
 
   if (!list) return <p className="message">{message || '불러오는 중...'}</p>
-  const hiddenCount = list.filter((c) => c.hidden).length
-  const badgeClass = (c: Character) => (c.hidden ? 'is-hidden' : c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
+  const badgeClass = (c: Character) => (c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
 
   return (
     <>
       <PageHead
         title="하객 캐릭터"
-        desc={`${list.length}명${hiddenCount ? ` · 숨김 ${hiddenCount}명` : ''} · 숨겨도 하객 수(200명 상한)에는 들어가고, 다시 보이게 할 수 있어요.`}
+        desc={`${list.length}명 · 삭제하면 정원과 방명록 목록에서 사라져요. 내용은 남아 있어 나중에 복구할 수 있어요.`}
       />
       {message && <p className="message is-error">{message}</p>}
       {list.length === 0 && <p className="empty">아직 하객 캐릭터가 없어요.</p>}
       <ul className="characters">
         {list.map((c) => (
-          <li key={c.id} className={`character${c.hidden ? ' is-hidden' : ''}`}>
+          <li key={c.id} className="character">
             {c.imageUrl ? <img src={c.imageUrl} alt="" /> : <span className="no-image" />}
             <div>
               <div className="character-head">
                 <p className="character-name">{c.name ?? '(아직 이름 없음)'}</p>
-                <span className={`badge ${badgeClass(c)}`}>{c.hidden ? '숨김' : STATUS_LABEL[c.status]}</span>
+                <span className={`badge ${badgeClass(c)}`}>{STATUS_LABEL[c.status]}</span>
               </div>
               {c.dialogue && <p className="character-message">{c.dialogue}</p>}
               <div className="character-foot">
                 <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })}</p>
-                <button className="btn" disabled={busy === c.id} onClick={() => toggle(c)}>
-                  <Icon name={c.hidden ? 'eye' : 'eyeOff'} />
-                  {c.hidden ? '다시 보이기' : '숨기기'}
+                <button className="btn btn-danger" disabled={busy === c.id} onClick={() => remove(c)}>
+                  <Icon name="trash" />
+                  삭제
                 </button>
               </div>
             </div>
