@@ -42,12 +42,14 @@ export interface MyCharacter {
   name: string | null // 후보를 고를 때 입력한다
   dialogue: string | null
   status: CharacterStatus
-  candidates: Candidate[] // 만드는 중에도 된 것부터 내려온다 (한 장씩 채워짐). 보통 4개, AI 가 일부를 거절하면 더 적다
+  candidates: Candidate[] // 다 만들면(choosing) 1개. 서버가 캐릭터를 1장만 만든다
   queuePosition: number | null // 대기 n번째, 생성 중이면 0
   imageUrl: string | null
   sprite: SpriteSheet | null
   failureReason: FailureReason | null // status 가 failed 일 때만
   retriesLeft: number //                 실패 후 다시 만들 수 있는 남은 횟수
+  deleted: boolean //                    관리자가 삭제함 (정원에서 내려짐)
+  hasPhoto: boolean //                   다시 쓸 원본 사진이 남아 있는지 (실패 후 1시간이 지나면 지워진다)
 }
 
 /**

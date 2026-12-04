@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 다시 만들기를 다 썼을 때·삭제된 캐릭터 안내 문구에 "신랑·신부에게 문의해주세요". 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 실패 후 사진이 지워졌으면 처음부터 사진을 다시 고르게, 삭제된 캐릭터 안내 문구 변경. 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 0·3·7장 — 관리자가 삭제한 내 캐릭터를 열면 안내(`renderRemoved`), 현재 상태 표 최신화. 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 삭제는 정원·목록에서만 빠지고 내용은 남음(복구 가능), 동의 문구: 포트폴리오 비동의만 2027-05-01 삭제. 근거: 사용자 정정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·4·10장 — 관리자 하객 탭 숨기기 → 삭제, 하객 화면은 `deleted` 로 정원·목록에서 뺌, 사진 주의사항에 만 14세 미만 안내, 동의 문구에 삭제 날짜(2027-05-01). 근거: 사용자 결정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 사진 화면에 동의 체크박스(필수 2, 선택 1, 전체 동의), 자리 다 참 안내를 두 줄로. 근거: 사용자 결정.

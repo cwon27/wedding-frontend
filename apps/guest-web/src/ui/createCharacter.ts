@@ -108,6 +108,11 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
 
   /** 서버 상태에 맞는 화면 */
   function show(current: MyCharacter) {
+    // 관리자가 삭제한 캐릭터: 진행 단계와 상관없이 안내만 (정원에서도 이미 빠져 있다)
+    if (current.deleted) {
+      renderRemoved()
+      return
+    }
     switch (current.status) {
       case 'pending_candidates':
         renderMaking(current)
@@ -136,14 +141,16 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
   function schedulePoll() {
     window.clearTimeout(pollTimer)
     const needed =
-      me !== null && ((me.status === 'pending_candidates' && !overlay.hidden) || me.status === 'pending_sprite')
+      me !== null &&
+      !me.deleted && // 삭제된 캐릭터는 더 기다릴 것이 없다
+      ((me.status === 'pending_candidates' && !overlay.hidden) || me.status === 'pending_sprite')
     if (!needed) return
     pollTimer = window.setTimeout(async () => {
       try {
         const next = await api.getMyCharacter()
         const changed = next.status !== me?.status
         me = next
-        if (changed) onChange(next)
+        if (changed || next.deleted) onChange(next)
         if (next.status === 'failed' && overlay.hidden) {
           overlay.hidden = false // 정원에서 기다리다 실패하면 알려 준다
           show(next)
@@ -379,11 +386,15 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
    * 만들기에 실패했을 때. 이유에 따라 안내가 다르다.
    * - 사진 거절: 같은 사진은 소용없어서 다른 사진을 골라야 다시 만들 수 있다
    * - 일시적 오류: 잠시 후 같은 사진으로 다시 시도 (원하면 다른 사진으로 바꿀 수도 있다)
+   * - 일시적 오류인데 사진이 이미 지워짐(실패 후 1시간, hasPhoto 가 아님): 처음부터 사진을 다시 고르게 한다
+   *   (예전에는 "다시 시도하기" 를 눌러야 그제야 "사진을 선택해 주세요" 가 떴다)
    * 다시 만들기는 기기당 5번까지지만 남은 횟수는 보여 주지 않는다 (다 쓰면 서버가 안내 문구를 준다).
    */
   function renderFailed(current: MyCharacter) {
     const rejected = current.failureReason === 'photo_rejected'
     const spriteStage = current.imageUrl !== null // 후보를 이미 골랐으면 걷기 시트만 다시 만든다 (사진 필요 없음)
+    const photoGone = !rejected && !spriteStage && !current.hasPhoto // 개인정보 보호로 사진이 지워져 새 사진이 필요
+    const needPhoto = rejected || photoGone
     const error = h('p', { class: 'error', role: 'alert' })
     const content: Node[] = [
       h('h2', {}, '캐릭터를 만들지 못했어요'),
@@ -392,19 +403,27 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
         { class: 'muted' },
         rejected
           ? '이 사진으로는 캐릭터를 만들 수 없었어요. 얼굴이 잘 보이는 다른 사진으로 다시 만들어 주세요.'
-          : '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
+          : photoGone
+            ? '잠시 문제가 생겼어요. 올렸던 사진은 개인정보 보호를 위해 지워졌어요. 사진을 다시 골라 주세요.'
+            : '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
       ),
     ]
 
     if (current.retriesLeft > 0) {
       let newPhoto: File | null = null
-      const retry = h('button', { type: 'button', class: 'primary', disabled: rejected }, '')
+      const retry = h('button', { type: 'button', class: 'primary', disabled: needPhoto }, '')
       const updateLabel = () => {
-        retry.textContent = newPhoto ? '이 사진으로 다시 만들기' : rejected ? '다른 사진으로 다시 만들기' : '다시 시도하기'
+        retry.textContent = newPhoto
+          ? '이 사진으로 다시 만들기'
+          : rejected
+            ? '다른 사진으로 다시 만들기'
+            : photoGone
+              ? '사진을 고르면 다시 만들 수 있어요'
+              : '다시 시도하기'
       }
       if (!spriteStage) {
         content.push(
-          photoPicker(rejected ? '다른 사진 고르기' : '다른 사진으로 바꾸기 (선택)', (file) => {
+          photoPicker(rejected ? '다른 사진 고르기' : photoGone ? '사진 다시 고르기' : '다른 사진으로 바꾸기 (선택)', (file) => {
             newPhoto = file
             retry.disabled = false
             updateLabel()
@@ -431,7 +450,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       })
       content.push(retry)
     } else {
-      content.push(h('p', { class: 'muted' }, '다시 만들기를 모두 사용했어요.'))
+      content.push(h('p', { class: 'muted removed-note' }, '다시 만들기를 모두 사용했어요.\n캐릭터 생성은 신랑·신부에게 문의해주세요.'))
     }
     content.push(error)
     render(...content)
@@ -446,6 +465,13 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       h('p', { class: 'muted' }, `“${current.dialogue}”`),
       go,
     )
+  }
+
+  /** 관리자가 삭제해 정원에서 내려간 캐릭터. 기기당 캐릭터가 1개라 새로 만들 수는 없다 */
+  function renderRemoved() {
+    const ok = h('button', { type: 'button', class: 'primary' }, '확인')
+    ok.addEventListener('click', close)
+    render(h('h2', {}, '캐릭터 안내'), h('p', { class: 'muted removed-note' }, '이 캐릭터는 정원에서 내려졌어요.\n궁금한 점은 신랑·신부에게 문의해주세요.'), ok)
   }
 
   function renderError(e: unknown) {

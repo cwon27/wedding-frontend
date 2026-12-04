@@ -1327,3 +1327,8 @@ body {
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* 만들기 창: 관리자가 삭제한 캐릭터 안내 — 문장마다 줄을 바꾼다 */
+.removed-note {
+  white-space: pre-line;
+}
