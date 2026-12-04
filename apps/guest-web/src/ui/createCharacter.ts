@@ -3,21 +3,18 @@ import {
   CHARACTER_DIALOGUE_MAX_LENGTH,
   CHARACTER_NAME_MAX_LENGTH,
   type ApiClient,
-  type Candidate,
   type MyCharacter,
 } from '@wedding/api'
 import { MY_CHARACTER_POLL_MS } from '../config'
 import { fillPanel, h } from './dom'
 import { PhotoError, shrinkPhoto } from './photo'
 
-const CANDIDATE_SLOTS = 4
-
 /**
- * 캐릭터 만들기 창. 순서 (예시 방명록과 같은 흐름):
+ * 캐릭터 만들기 창. 순서:
  *   1. 사진 올리기
- *   2. 후보 칸 4개가 바로 뜨고, 서버가 한 장씩 만드는 대로 채워진다 → 마음에 드는 캐릭터 선택
- *   3. 고른 캐릭터를 보며 이름과 축하 메시지 입력 (뒤로 / 생성)
- *   4. 창이 닫히고, 고른 캐릭터가 정원에 "입장 대기 중..." 으로 서 있다가 걷기가 준비되면 걸어 다닌다
+ *   2. 캐릭터 1장을 만드는 동안 "옷 갈아입는 중..." (예전엔 후보 4장 중에 골랐는데 1장으로 줄였다 — 고르는 단계 없음)
+ *   3. 만들어진 캐릭터를 보며 이름과 축하 메시지 입력 → 생성
+ *   4. 창이 닫히고, 캐릭터가 정원에 "입장 대기 중..." 으로 서 있다가 걷기가 준비되면 걸어 다닌다
  *
  * 화면은 항상 서버의 내 캐릭터 상태로 고른다. 그래서 창을 닫았다 열거나 새로고침해도 이어서 진행된다.
  *
@@ -62,8 +59,12 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
   function show(current: MyCharacter) {
     switch (current.status) {
       case 'pending_candidates':
+        renderMaking(current)
+        break
       case 'choosing':
-        renderCandidates(current)
+        // 서버가 아직 후보 목록으로 내려주지만(1장) 고를 것이 없어서 바로 이름·메시지 입력으로
+        if (current.candidates.length > 0) renderInfo(current.candidates[0].id, current.candidates[0].url)
+        else renderMaking(current)
         break
       case 'pending_sprite':
         renderEntering(current)
@@ -158,41 +159,20 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     )
   }
 
-  /**
-   * 2. 후보 칸 4개. 만들어진 후보부터 채워지고, 아직인 칸은 "옷 갈아입는 중..." 으로 보여 준다.
-   * 다 만들어지면(choosing) 고를 수 있다. AI 가 일부를 거절했으면 남은 후보만 보여 준다.
-   */
-  function renderCandidates(current: MyCharacter) {
-    const choosing = current.status === 'choosing'
-    const grid = h('div', { class: 'candidates' })
-    for (const candidate of current.candidates) {
-      const button = h(
-        'button',
-        { type: 'button', class: 'candidate', disabled: !choosing },
-        h('img', { src: candidate.url, alt: '후보 캐릭터' }),
-      )
-      button.addEventListener('click', () => renderInfo(current, candidate))
-      grid.append(button)
-    }
-    if (!choosing) {
-      for (let i = current.candidates.length; i < CANDIDATE_SLOTS; i++) {
-        grid.append(
-          h('div', { class: 'candidate loading' }, h('span', {}, '옷 갈아입는 중...'), h('span', { class: 'loading-bar' })),
-        )
-      }
-    }
-
+  /** 2. 캐릭터를 만드는 중. 칸 하나에 "옷 갈아입는 중..." + 움직이는 막대 */
+  function renderMaking(current: MyCharacter) {
+    const slot = h(
+      'div',
+      { class: 'candidates' },
+      h('div', { class: 'candidate loading' }, h('span', {}, '옷 갈아입는 중...'), h('span', { class: 'loading-bar' })),
+    )
     const position = current.queuePosition
-    const note = choosing
-      ? '마음에 드는 캐릭터를 선택해 주세요'
-      : position && position > 1
-        ? `앞에 ${position - 1}명이 기다리고 있어요`
-        : '마음에 드는 캐릭터를 선택해 주세요'
-    render(h('h2', {}, '캐릭터 생성 결과'), h('p', { class: 'muted' }, note), grid)
+    const note = position && position > 1 ? `앞에 ${position - 1}명이 기다리고 있어요` : '나를 닮은 캐릭터를 만들고 있어요'
+    render(h('h2', {}, '캐릭터 만드는 중'), h('p', { class: 'muted' }, note), slot)
   }
 
-  /** 3. 고른 캐릭터 + 이름과 축하 메시지. "뒤로" 는 후보 화면으로, "생성" 은 서버에 선택을 보낸다 */
-  function renderInfo(current: MyCharacter, candidate: Candidate) {
+  /** 3. 만들어진 캐릭터 + 이름과 축하 메시지. "생성" 은 서버에 그 캐릭터와 이름·메시지를 보낸다 */
+  function renderInfo(candidateId: number, imageUrl: string) {
     const name = h('input', {
       type: 'text',
       maxlength: String(CHARACTER_NAME_MAX_LENGTH),
@@ -206,7 +186,6 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       'aria-label': '축하 메시지',
     })
     const error = h('p', { class: 'error', role: 'alert' })
-    const back = h('button', { type: 'button', class: 'secondary' }, '뒤로')
     const submit = h('button', { type: 'button', class: 'primary' }, '생성')
 
     // 각 칸: 입력 + 오른쪽 아래 글자 수 (0/10). 입력하면 그 칸의 빨간 테두리와 안내를 지운다
@@ -239,13 +218,12 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
       return true
     }
 
-    back.addEventListener('click', () => renderCandidates(current))
     submit.addEventListener('click', async () => {
       if (!validate()) return
       submit.disabled = true
       error.textContent = ''
       try {
-        me = await api.choose(candidate.id, name.value.trim(), dialogue.value.trim())
+        me = await api.choose(candidateId, name.value.trim(), dialogue.value.trim())
         close() // 4. 정원에서 "입장 대기 중..." 으로 기다린다
         onChange(me)
         schedulePoll()
@@ -256,12 +234,12 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     })
 
     render(
-      h('h2', {}, '캐릭터 정보 입력'),
+      h('h2', {}, '캐릭터가 완성됐어요!'),
       h('p', { class: 'muted' }, '캐릭터 이름과 말풍선 대사를 입력해 주세요'),
-      h('img', { class: 'chosen-image', src: candidate.url, alt: '고른 캐릭터' }),
+      h('img', { class: 'chosen-image', src: imageUrl, alt: '내 캐릭터' }),
       h('div', { class: 'form' }, ...fields.map((f) => f.view)),
       error,
-      h('div', { class: 'button-row' }, back, submit),
+      submit,
     )
   }
 
@@ -323,7 +301,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
             close() // 걷기 시트만 다시 만든다: 정원에서 다시 "입장 대기 중..." 으로 기다린다
             onChange(me)
           } else {
-            show(me) // 후보부터 다시: 후보 칸이 다시 채워지는 화면
+            show(me) // 캐릭터부터 다시: "옷 갈아입는 중..." 화면
           }
           schedulePoll()
         } catch (err) {

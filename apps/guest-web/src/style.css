@@ -993,9 +993,10 @@ body {
 }
 
 .candidates {
+  /* 캐릭터 1장(예전엔 후보 4장 2열)을 만드는 동안 보이는 칸 하나 */
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 200px);
+  justify-content: center;
   margin: 12px 0;
 }
 

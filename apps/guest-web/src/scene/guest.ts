@@ -1,10 +1,8 @@
 import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { bubbleZoom, characterBodySize, FONT, isWideStage, WALK_SPEED } from '../config'
+import { bubbleZoom, characterBodySize, FONT, isWideStage, WALK_FRAME_MS, WALK_PAUSE_MS, WALK_SPEED, WALK_STILL_FRAMES } from '../config'
 import { SpeechBubble } from './bubble'
 
-/** 스프라이트시트 행 = 방향 */
-const ROW = { front: 0, side: 1, back: 2 } as const
 
 export interface WalkArea {
   left: number
@@ -48,12 +46,15 @@ export class GuestSprite {
   private readonly bubble = new SpeechBubble()
   /** 말풍선을 띄워야 하는데 아직 캐릭터 크기를 모를 때 (첫 tick 전) */
   private bubblePending = false
-  private readonly frames: Texture[][]
+  /** 걷기 동작 프레임 (시트를 왼쪽 위부터 읽은 순서). 모두 오른쪽을 보고 있다 */
+  private readonly frames: Texture[]
 
   private x: number
   private y: number
   private target: { x: number; y: number } | null = null
   private idleMs = rand(0, 2000)
+  /** 걷는 도중 정지 칸에서 서 있는 남은 시간. 0 보다 크면 이동하지 않는다 */
+  private stepPauseMs = 0
   private talkInMs = rand(4000, 20000)
   private bubbleMs = 0
   private data: Character
@@ -67,19 +68,23 @@ export class GuestSprite {
   constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }) {
     this.data = data
     this.waiting = data.status !== 'complete'
-    if (this.waiting) {
-      const still = sliceSheet(image, 1, 1)[0]
-      this.frames = [still, still, still] // 앞/옆/뒤 모두 같은 그림
-    } else {
-      this.frames = sliceSheet(image, data.sprite!.columns, data.sprite!.rows)
-    }
+    // 걷기 시트는 한 방향(오른쪽 보기)의 걷기 동작 12칸이다. 행이 방향이 아니라, 왼쪽 위부터 차례로 한 번 걷는 동작
+    // (예전에는 행마다 앞/옆/뒤 방향이었다 — 앞·뒷모습을 AI 가 지어내면 칸마다 다른 사람처럼 보여서 바꿨다)
+    this.frames = this.waiting ? sliceSheet(image, 1, 1) : sliceSheet(image, data.sprite!.columns, data.sprite!.rows)
     const center = (area.left + area.right) / 2
     this.x = at?.x ?? (this.waiting ? center + rand(-80, 80) : rand(area.left, area.right))
     this.y = at?.y ?? (this.waiting ? area.top + rand(0, 60) : rand(area.top, area.bottom))
 
-    this.body = new AnimatedSprite(this.frames[ROW.front])
+    this.body = new AnimatedSprite(this.frames)
     this.body.anchor.set(0.5, 1) // 발 위치가 기준점
-    this.body.animationSpeed = 0.12
+    // animationSpeed 는 "60fps 기준 한 틱에 몇 프레임" — 한 칸을 WALK_FRAME_MS 동안 보여 준다
+    this.body.animationSpeed = 1000 / WALK_FRAME_MS / 60
+    // 걷기 한 바퀴가 끝나 정지 칸(0번)으로 돌아오면: 그 그림으로 멈춰 서서 1~2초 쉬었다가 다시 걷는다
+    this.body.onLoop = () => {
+      if (!this.target) return
+      this.body.gotoAndStop(0)
+      this.stepPauseMs = rand(WALK_PAUSE_MS.min, WALK_PAUSE_MS.max)
+    }
 
     this.nameTag = new Text({
       text: data.name ?? '',
@@ -142,7 +147,7 @@ export class GuestSprite {
   private resize(size: number) {
     this.size = size
     const bodySize = characterBodySize(size) // 폰은 신랑·신부와 같은 1.25배
-    const frameScale = bodySize / this.frames[0][0].height
+    const frameScale = bodySize / this.frames[0].height
     this.body.scale.set(this.body.scale.x < 0 ? -frameScale : frameScale, frameScale)
     this.nameTag.style.fontSize = nameFontSize(size)
     this.nameTag.y = 2
@@ -161,6 +166,12 @@ export class GuestSprite {
       this.target = { x: rand(area.left, area.right), y: rand(area.top, area.bottom) }
     }
 
+    if (this.stepPauseMs > 0) {
+      this.stepPauseMs -= dtMs
+      if (this.stepPauseMs > 0) return // 정지 그림으로 서 있는 중: 이동하지 않는다
+      this.body.gotoAndPlay(WALK_STILL_FRAMES) // 정지 칸은 건너뛰고 바로 걷는 칸부터
+    }
+
     const dx = this.target.x - this.x
     const dy = this.target.y - this.y
     const dist = Math.hypot(dx, dy)
@@ -170,19 +181,18 @@ export class GuestSprite {
       this.y = this.target.y
       this.target = null
       this.idleMs = rand(1500, 5000)
+      this.stepPauseMs = 0
       this.body.gotoAndStop(0)
       return
     }
     this.x += (dx / dist) * step
     this.y += (dy / dist) * step
 
-    // 많이 움직이는 축으로 방향을 정한다. 옆모습은 오른쪽을 보고 있다고 가정하고 왼쪽이면 뒤집는다
-    const row = Math.abs(dx) > Math.abs(dy) ? ROW.side : dy > 0 ? ROW.front : ROW.back
-    if (this.body.textures !== this.frames[row]) {
-      this.body.textures = this.frames[row]
+    // 시트는 오른쪽을 보고 걷는다 → 왼쪽으로 갈 때만 좌우 반전. 거의 위아래로만 갈 때는 보던 방향을 그대로 둔다
+    if (Math.abs(dx) > 0.5) {
+      this.body.scale.x = dx < 0 ? -Math.abs(this.body.scale.x) : Math.abs(this.body.scale.x)
     }
-    this.body.scale.x = row === ROW.side && dx < 0 ? -Math.abs(this.body.scale.x) : Math.abs(this.body.scale.x)
-    if (!this.body.playing) this.body.play()
+    if (!this.body.playing) this.body.gotoAndPlay(WALK_STILL_FRAMES) // 서 있다가 걷기 시작: 정지 칸 말고 걷는 칸부터
   }
 
   private talk(dtMs: number) {
@@ -205,13 +215,15 @@ export class GuestSprite {
  */
 const PIXEL_ART_MAX_FRAME = 128
 
-/** columns x rows 스프라이트시트를 [행][열] 프레임으로 자른다 */
-function sliceSheet(sheet: Texture, columns: number, rows: number): Texture[][] {
+/** columns x rows 스프라이트시트를 왼쪽 위부터 읽는 순서의 프레임 목록으로 자른다 */
+function sliceSheet(sheet: Texture, columns: number, rows: number): Texture[] {
   const w = sheet.width / columns
   const h = sheet.height / rows
   // 작은 도트를 키울 때는 최근접(흐려지지 않게), 큰 그림을 줄일 때는 부드럽게(선이 끊기지 않게)
   sheet.source.scaleMode = h < PIXEL_ART_MAX_FRAME ? 'nearest' : 'linear'
-  return Array.from({ length: rows }, (_, r) =>
-    Array.from({ length: columns }, (_, c) => new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })),
-  )
+  return Array.from({ length: rows * columns }, (_, i) => {
+    const c = i % columns
+    const r = Math.floor(i / columns)
+    return new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })
+  })
 }

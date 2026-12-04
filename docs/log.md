@@ -8,6 +8,10 @@ type: Log
 
 ## 2026-12-04
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·6장 — 만들기 창: 후보 4장 고르기 → 캐릭터 1장, 만드는 중에는 칸 하나, 다 되면 바로 이름·메시지 입력(뒤로 버튼 없음). 근거: 사용자 요청, 백엔드 `CANDIDATE_COUNT = 1`.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 새 걷기 시트는 0번 칸만 정지 그림 (`WALK_STILL_FRAMES` 2 → 1). 근거: 백엔드가 6포즈를 배치표로 12칸에 놓도록 바뀜.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 걷기 한 바퀴마다 정지 칸에서 1~2초 멈춤 (`WALK_PAUSE_MS`, `WALK_STILL_FRAMES`).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 걷기: 행=방향 대신 한 방향(오른쪽 보기) 12프레임 차례 재생, 왼쪽이면 반전 (`WALK_FRAME_MS` 150ms).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 폰에서 하객도 신랑·신부와 같은 1.25배 (`COUPLE_PHONE_SCALE` → `PHONE_CHARACTER_SCALE`, `characterBodySize`·`bubbleZoom`).
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 브라우저가 못 여는 사진은 `PhotoError` 로 안내, 경고 문구 위아래 여백.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 만들기 창 유효성 검사(사진 필수, 이름 10자·메시지 50자, 글자 수 표시, 빨간 테두리), 공유 상한 `CHARACTER_*_MAX_LENGTH`.

@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T15:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-04T05:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -155,7 +155,8 @@ await sync(); window.setInterval(sync, SYNC_INTERVAL_MS)                 // 10�
 
 ### scene/guest.ts, scene/guests.ts: 캐릭터
 
-**스프라이트시트 자르기**: 4열(걷기 프레임) x 3행(앞/옆/뒤) 시트를 12 프레임으로 자른다.
+**스프라이트시트 자르기**: 4열 x 3행 시트를 **왼쪽 위부터 읽은 12 프레임**으로 자른다 — 한 방향(오른쪽 보기)으로 한 번 걷는 동작이다.
+(예전에는 행마다 앞/옆/뒤 방향이었다. AI 가 앞·뒷모습을 지어내면 칸마다 다른 사람처럼 보여서 한 방향으로 바꿨다. 백엔드 8장 걷기 시트.)
 
 ```ts
 new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })
@@ -171,9 +172,12 @@ new Texture({ source: sheet.source, frame: new Rectangle(c * w, r * h, w, h) })
 ```
 목적지가 없으면: 잠깐 쉬었다가 걸을 수 있는 영역 안에서 랜덤 목적지 선택
 x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조금 이동
-가로 이동이 크면 옆모습, 아래로 가면 앞모습, 위로 가면 뒷모습
-왼쪽으로 가면 옆모습을 좌우 반전 (scale.x 를 음수로)
+12 프레임을 차례로 재생 (한 칸 WALK_FRAME_MS = 150ms — 110ms 는 다리가 너무 바빠 보였다)
+왼쪽으로 가면 좌우 반전 (scale.x 를 음수로), 거의 위아래로만 가면 보던 방향 그대로, 멈추면 첫 프레임
+한 바퀴가 끝나 정지 칸(0번)으로 오면 이동도 멈추고 1~2초(WALK_PAUSE_MS) 서 있다가 걷는 칸(WALK_STILL_FRAMES 번)부터 다시 — onLoop
 ```
+
+- 시트(백엔드가 만듦)는 4열 x 3행 12칸이고 **0번 칸만 정지 그림**, 1~11번은 걷는 그림이다 (`WALK_STILL_FRAMES = 1`). 모든 칸이 오른쪽을 본다.
 
 - 경과 시간(`deltaMS`)을 곱해서, 폰 성능(초당 프레임 수)과 상관없이 같은 속도로 걷는다.
 - 위치를 배경 원본 좌표로 저장하고 그릴 때만 배율을 곱한다. 화면 크기가 바뀌어도 배경의 같은 자리에 있다.
@@ -227,13 +231,13 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 
 ### ui/createCharacter.ts: 캐릭터 만들기 창
 
-예시 방명록과 같은 순서로 진행한다. 화면은 항상 서버의 내 캐릭터 상태로 고른다.
+사진 → 캐릭터 1장 → 이름·메시지 순서로 진행한다 (예전엔 후보 4장 중에 골랐는데 고르는 단계를 없앴다). 화면은 항상 서버의 내 캐릭터 상태로 고른다.
 
 ```ts
 function show(me: MyCharacter) {
   switch (me.status) {
-    case 'pending_candidates':                                   // 후보 칸 4개, 된 것부터 채워짐
-    case 'choosing':           renderCandidates(me); break       // 다 되면 고를 수 있음
+    case 'pending_candidates': renderMaking(me); break           // 칸 하나 "옷 갈아입는 중..."
+    case 'choosing':           renderInfo(후보 1장); break        // 만들어진 캐릭터 + 이름·대사 입력
     case 'pending_sprite':     renderEntering(me); break         // 창을 다시 열었을 때: "정원에 입장하는 중이에요"
     case 'complete':           renderDone(me); break
     case 'failed':             renderFailed(me); break
@@ -244,11 +248,11 @@ function show(me: MyCharacter) {
 | 단계 | 화면 | 서버 |
 |---|---|---|
 | 1 | 사진 고르기 → "이 사진으로 만들기" | `createCharacter({ photo })` |
-| 2 | "캐릭터 생성 결과": 칸 4개, 아직인 칸은 "옷 갈아입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` 로 저장된 후보부터 받음 |
-| 3 | 후보를 누르면 "캐릭터 정보 입력": 고른 그림, 이름, 대사, 뒤로 / 생성 | 생성 → `choose(candidateId, name, dialogue)` |
+| 2 | "캐릭터 만드는 중": 칸 하나에 "옷 갈아입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` |
+| 3 | 다 되면(`choosing`) 바로 "캐릭터가 완성됐어요!": 그림, 이름, 대사, 생성 | 생성 → `choose(candidateId, name, dialogue)` (서버는 여전히 후보 목록으로 내려주고, 1장을 그대로 보낸다) |
 | 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
-- "뒤로" 는 서버를 거치지 않고 후보 화면으로 돌아간다. 고른 것이 서버에 저장되는 건 "생성" 을 눌렀을 때뿐이다.
+- 고를 것이 없어서 "뒤로" 버튼은 뺐다. 이름·메시지는 "생성" 을 눌렀을 때 저장된다.
 - **유효성 검사**: 버튼을 막아 두지 않고(왜 안 눌리는지 모른다) 눌렀을 때 검사해 무엇을 해야 하는지 알려 준다.
   사진이 없으면 "사진을 선택해 주세요." + 사진 칸 빨간 테두리. 이름(10자)·축하 메시지(50자)는 비었거나 길면 안내 + 그 칸 빨간 테두리 + 커서를 그 칸으로.
   입력 칸 오른쪽 아래에 글자 수(`3/10`), `maxlength` 로 더 못 쓰게 막지만 한글 조합 중에는 한 글자 넘게 들어갈 수 있어 길이도 다시 본다.
@@ -270,7 +274,7 @@ function show(me: MyCharacter) {
 `api.retry(photo?)` 는 사진이 없으면 빈 `FormData` 를 보낸다 (백엔드 `photo` 는 선택 파라미터).
 사진 고르기 칸은 사진 화면과 실패 화면이 같이 쓰도록 `photoPicker()` 로 뺐다.
 
-후보는 보통 4장이지만, AI 가 일부를 거절하면 남은 장(1~3장)만 보여 준다.
+서버가 만드는 캐릭터는 1장이다. 비율(머리 크기)이 틀리면 서버가 알아서 한 번 다시 만들고, 하객은 결과만 받는다 (백엔드 8장).
 
 화면이 "몇 단계인지" 를 따로 기억하지 않고 항상 서버 상태로 다시 결정한다.
 그래서 창을 닫았다 열거나 새로고침해도 정확히 이어서 진행된다.
@@ -336,8 +340,8 @@ python tools/background/make_background.py
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
 | 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 사진 화면 |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
-| 4 | 만들기 창 | 후보 칸 4개 "옷 갈아입는 중..." , 2초마다 `getMyCharacter()` 로 한 장씩 채움 |
-| 5 | 만들기 창 | `choosing` → 후보 선택 → 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
+| 4 | 만들기 창 | "옷 갈아입는 중..." 칸 하나, 2초마다 `getMyCharacter()` |
+| 5 | 만들기 창 | `choosing` → 만들어진 캐릭터를 보며 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
 | 6 | 정원 | 창이 닫히고 단상 앞에 "입장 대기 중..." (`pending_sprite`) |
 | 7 | `app.ts` | `complete` 가 되면 `onChange` 에서 `sync()` → 같은 자리에서 걷기 시작 + 말풍선 |
 | 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |

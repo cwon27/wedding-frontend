@@ -19,6 +19,14 @@ export const CHARACTER_SIZE_RATIO = 0.17
 /** 걷는 속도 (배경 원본 좌표 px / 초) */
 export const WALK_SPEED = 70
 
+/** 걷기 시트 한 칸을 보여 주는 시간. 12칸이 한 번 걷는 동작 (150ms × 12 = 1.8초). 110ms 는 다리가 너무 바빠 보였다 */
+export const WALK_FRAME_MS = 150
+
+/** 걷기 시트 앞쪽의 정지 칸 수 (맨 앞 1칸만 정지 그림, 나머지 11칸은 모두 걷는 그림). 걷기 한 바퀴가 끝나 여기로 오면 이동도 멈춘다 */
+export const WALK_STILL_FRAMES = 1
+/** 한 걸음 바퀴마다 정지 그림으로 서 있는 시간 (이 사이에서 무작위) */
+export const WALK_PAUSE_MS = { min: 1000, max: 2000 }
+
 /** 새 하객 캐릭터를 확인하는 간격 */
 export const SYNC_INTERVAL_MS = 10_000
 
