@@ -4,17 +4,38 @@ export const BACKGROUND_SOURCE_WIDTH = 1024
 /** 하객 수와 상관없이 최소로 이어 붙일 반복 타일 수 */
 export const MIN_BACKGROUND_REPEATS = 2
 
-/** 반복 타일 1장에 들어갈 하객 수 (하객이 늘면 타일 수를 늘린다) */
-export const GUESTS_PER_REPEAT = 60
+/**
+ * 하객 밀도: 배경 중간 그림(tools/background/source/middle_full.jpg) 한 장 높이(배경 원본 좌표 1835px, 폰 한 화면쯤)에 25명.
+ * 하객이 늘면 바닥 반복 타일을 더 이어 붙여 걸을 길이를 이만큼 확보한다 (backgroundRepeats).
+ * 예전에는 반복 타일(498px) 1장에 60명이라 200명이면 한 화면에 140명 넘게 몰렸다.
+ */
+export const GUESTS_PER_SCREEN = 25
+export const SCREEN_SOURCE_HEIGHT = 1835
+
+/** 하객 걷기 시트를 동시에 몇 장씩 받을지. 한꺼번에 받으면 모두 늦게 나타나고 그래픽 메모리 올리기도 한 번에 몰려 끊긴다 */
+export const IMAGE_LOAD_CONCURRENCY = 6
 
 /**
- * 캐릭터가 걸어 다닐 수 있는 영역 (배경 원본 좌표, px).
- * 위쪽은 단상 아래부터, 좌우는 벽 안쪽. 아래쪽 끝은 배경 높이에 따라 정해진다.
+ * 하객 말풍선: 정원 전체에서 한 번에 max 명까지, showMs 동안. 자리가 나면 gapMs 쉬었다가 화면 안 하객 중 무작위로 다음 사람.
+ * 예전에는 하객마다 10~30초에 한 번씩 저절로 말해서 200명이면 말풍선이 열 개 넘게 겹쳤다. 첫 말풍선은 입장하고 firstMs 뒤
+ */
+export const GUEST_TALK = { max: 2, showMs: 4000, gapMs: { min: 1200, max: 3000 }, firstMs: 3000 }
+
+/**
+ * 캐릭터가 걸어 다닐 수 있는 영역 (배경 원본 좌표, px). 좌우는 벽 안쪽, 아래쪽 끝은 배경 높이에 따라 정해진다.
+ * top 은 최소값이다 — 실제 위쪽 끝은 app.ts 의 limits() 가 신랑·신부를 하객 몸이 가리지 않게 화면마다 더 아래로 잡는다 (폰 375px 에서 914).
+ * 그보다 조금 아래(talkTop, 폰 1105)까지는 말풍선이 신랑·신부에 닿아서 그 띠의 하객은 말하지 않는다.
  */
 export const WALK_AREA = { left: 130, right: 895, top: 700, bottomMargin: 60 }
 
 /** 캐릭터 한 프레임을 화면 폭의 몇 % 크기로 그릴지 */
 export const CHARACTER_SIZE_RATIO = 0.17
+
+/**
+ * 하객이 다음 목적지를 고르는 범위: 지금 자리에서 가로 ±x, 세로 ±y 안 (배경 원본 px, 걷는 영역 밖은 잘라 냄).
+ * 세로 400px 은 폰 화면의 약 1/5, 걸어서 6초 남짓. 정원 전체에서 고르면 긴 정원에서 한 방향으로만 걸었다
+ */
+export const WANDER = { x: 350, y: 400 }
 
 /** 걷는 속도 (배경 원본 좌표 px / 초) */
 export const WALK_SPEED = 70
@@ -28,10 +49,18 @@ export const WALK_STILL_FRAMES = 1
 export const WALK_PAUSE_MS = { min: 1000, max: 2000 }
 
 /**
- * 새 캐릭터가 "입장 대기" 로 정원에 나타날 때 위에서 떨어지는 연출.
- * 높이는 배경 원본 px, 떨어지는 시간 동안 점점 빨라지고(중력처럼), 닿으면 잠깐 납작해졌다 돌아온다.
+ * 하객이 정원에 나타나는 연출.
+ * - 정원을 보는 동안 새로 온 하객(새로 만든 캐릭터의 "입장 대기", 다른 하객이 방금 만든 캐릭터): height(배경 원본 px) 위에서 dropMs 동안 스르륵 내려오며 투명 → 불투명
+ * - 원래 있던 하객(처음 들어올 때, 스크롤해서 다시 그릴 때): 제자리에서 fadeMs 동안 페이드인만
+ * 모든 하객을 떨어뜨렸더니 처음 들어올 때·스크롤할 때 수십 명이 한꺼번에 떨어져 어수선했다. 떨어지는 장면은 "누가 입장했다" 는 뜻으로만 쓴다
  */
-export const DROP = { height: 320, fallMs: 650, landMs: 220, squash: 0.78 }
+export const APPEAR = { height: 140, dropMs: 900, fadeMs: 400 }
+
+/** 말풍선과 화면 가장자리 사이에 둘 여백 (화면 px). 가장자리 캐릭터의 말풍선은 몸통을 이만큼 안쪽으로 민다 (말꼬리는 머리 위 그대로) */
+export const BUBBLE_EDGE_MARGIN = 6
+
+/** 이만큼(화면 높이 배수) 넘게 내려가면 "맨 위로" 버튼이 나타난다 */
+export const TOP_BUTTON_AFTER_SCREENS = 0.5
 
 /** 새 하객 캐릭터를 확인하는 간격 */
 export const SYNC_INTERVAL_MS = 10_000

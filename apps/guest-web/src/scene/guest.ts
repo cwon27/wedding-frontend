@@ -1,15 +1,34 @@
 import { AnimatedSprite, Container, Rectangle, Text, Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { bubbleZoom, characterBodySize, DROP, FONT, isWideStage, WAITING_SPOT, WALK_FRAME_MS, WALK_PAUSE_MS, WALK_SPEED, WALK_STILL_FRAMES } from '../config'
+import {
+  APPEAR,
+  BACKGROUND_SOURCE_WIDTH,
+  bubbleZoom,
+  characterBodySize,
+  FONT,
+  isWideStage,
+  WAITING_SPOT,
+  WALK_FRAME_MS,
+  WALK_PAUSE_MS,
+  WALK_SPEED,
+  WALK_STILL_FRAMES,
+  WANDER,
+} from '../config'
 import { SpeechBubble } from './bubble'
 
 
 export interface WalkArea {
   left: number
   right: number
+  /** 발이 올라갈 수 있는 가장 위 (머리가 단상 위 신랑·신부 이름표 아래) */
   top: number
   bottom: number
+  /** 발이 이보다 위면 말풍선이 신랑·신부에 닿아서 말하지 않는다 (top 과 이 사이의 띠) */
+  talkTop: number
 }
+
+/** 나타나는 방식: drop = 위에서 스르륵 내려오며 (새로 온 하객), fade = 제자리에서 페이드인 (원래 있던 하객), none = 그대로 */
+export type Appear = 'drop' | 'fade' | 'none'
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min)
 
@@ -55,20 +74,24 @@ export class GuestSprite {
   private idleMs = rand(0, 2000)
   /** 걷는 도중 정지 칸에서 서 있는 남은 시간. 0 보다 크면 이동하지 않는다 */
   private stepPauseMs = 0
-  private talkInMs = rand(4000, 20000)
   private bubbleMs = 0
   private data: Character
   /** 걷기 시트 대신 정지 그림으로 서서 기다리는 중 */
   readonly waiting: boolean
-  /** 떨어지는 연출이 시작된 뒤 지난 시간. null 이면 연출 없음(또는 끝남) */
-  private dropMs: number | null = null
+  /** 나타나는 연출이 시작된 뒤 지난 시간. null 이면 연출 없음(또는 끝남) */
+  private appearMs: number | null = null
+  /** 나타나는 동안 위에서 내려오는 거리(배경 원본 px)와 걸리는 시간. fade 는 거리 0 */
+  private appearFrom = 0
+  private appearDuration: number = APPEAR.dropMs
+  /** 마지막으로 받은 talkTop (탭해서 말할 때 확인) */
+  private talkTop = -Infinity
 
   /**
    * @param image 걷기 시트, 대기 모드면 고른 정지 그림
    * @param at    처음 서 있을 자리. 없으면 대기 모드는 꽃길 가운데(WAITING_SPOT), 그 외는 정원 아무 곳
-   * @param drop  위에서 떨어지며 나타날지 (정원을 연 뒤 새로 입장 대기하는 캐릭터)
+   * @param appear 나타나는 방식 (Appear). 대기 → 걷기로 같은 자리에서 바뀔 때는 none
    */
-  constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }, drop = false) {
+  constructor(data: Character, image: Texture, area: WalkArea, at?: { x: number; y: number }, appear: Appear = 'none') {
     this.data = data
     this.waiting = data.status !== 'complete'
     // 걷기 시트는 한 방향(오른쪽 보기)의 걷기 동작 12칸이다. 행이 방향이 아니라, 왼쪽 위부터 차례로 한 번 걷는 동작
@@ -97,9 +120,12 @@ export class GuestSprite {
 
     this.bubblePending = this.waiting // 대기 모드는 "입장 대기 중..." 을 계속 띄운다
     // 움직임 줄이기 설정을 켠 사람에게는 연출 없이 바로 보인다
-    if (drop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.dropMs = 0
-      this.nameTag.visible = false // 이름표와 말풍선은 땅에 닿은 뒤에
+    if (appear !== 'none' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.appearMs = 0
+      this.appearFrom = appear === 'drop' ? APPEAR.height : 0
+      this.appearDuration = appear === 'drop' ? APPEAR.dropMs : APPEAR.fadeMs
+      this.view.alpha = 0
+      this.bubblePending = false // 대기 모드 말풍선은 다 나타난 뒤에
     }
     this.view.addChild(this.body, this.nameTag, this.bubble.view)
     this.view.eventMode = 'static'
@@ -121,17 +147,35 @@ export class GuestSprite {
     this.nameTag.text = data.name ?? ''
   }
 
-  /** 말풍선 띄우기 (탭하거나 가끔 저절로) */
+  /** 말풍선 띄우기 (탭하거나, GuestLayer 가 차례를 줄 때) */
   say(ms = 4000) {
+    if (!this.waiting && this.y < this.talkTop) return // 단상 가까이에서는 말풍선이 신랑·신부를 가린다
     this.bubbleMs = ms
     this.bubblePending = true
+  }
+
+  /** 말풍선이 떠 있거나 곧 뜬다 (대기 모드의 "입장 대기 중..." 은 세지 않는다) */
+  get talking() {
+    return !this.waiting && (this.bubbleMs > 0 || this.bubblePending)
+  }
+
+  /** 저절로 말할 차례를 받을 수 있는가: 걷는 캐릭터이고 떨어지는 연출이 끝났다 */
+  get canTalk() {
+    return !this.waiting && this.appearMs === null && this.y >= this.talkTop
+  }
+
+  /** 화면 안에 보이는가 (말풍선까지 보이게 위로 캐릭터 2개 높이 여유) */
+  onScreen(screenHeight: number) {
+    const y = this.view.getGlobalPosition().y // 발 위치
+    return y > this.size * 2 && y < screenHeight
   }
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 */
   tick(dtMs: number, area: WalkArea, scale: number, size: number) {
     if (size !== this.size) this.resize(size)
-    if (this.dropMs !== null) {
-      this.dropTick(dtMs, scale)
+    this.talkTop = area.talkTop
+    if (this.appearMs !== null) {
+      this.appearTick(dtMs, scale)
       return
     }
     if (!this.waiting) {
@@ -143,7 +187,7 @@ export class GuestSprite {
       this.bubblePending = false
       this.bubble.show(this.message(), size, bubbleZoom(size))
     }
-    this.bubble.tick(dtMs)
+    this.bubble.tick(dtMs, BACKGROUND_SOURCE_WIDTH * scale) // 화면 폭 = 배경 폭 x 배율. 가장자리 하객의 말풍선은 안쪽으로 민다
 
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round(this.y * scale)
@@ -151,34 +195,29 @@ export class GuestSprite {
   }
 
   /**
-   * 떨어지는 연출: 처음 fallMs 동안 위(DROP.height)에서 제자리로 점점 빨라지며(t²) 떨어지고,
-   * 닿으면 landMs 동안 납작했다가(세로 squash, 가로는 반대로 조금 넓게) 돌아온다. 끝나면 이름표·말풍선.
-   * view 의 기준점이 발이라 세로로 줄여도 발은 바닥에 붙어 있다.
+   * 나타나는 연출: APPEAR.ms 동안 위(APPEAR.height)에서 제자리로 스르륵 내려오며(처음 빠르고 끝에서 천천히) 투명 → 불투명.
+   * 이름표도 같이 나타나고, 대기 모드의 "입장 대기 중..." 말풍선은 다 내려온 뒤에 뜬다.
    */
-  private dropTick(dtMs: number, scale: number) {
-    this.dropMs! += dtMs
-    const t = this.dropMs!
-    let offset = 0
-    let squash = 1
-    if (t < DROP.fallMs) {
-      const p = t / DROP.fallMs
-      offset = DROP.height * (1 - p * p)
-    } else if (t < DROP.fallMs + DROP.landMs) {
-      const p = (t - DROP.fallMs) / DROP.landMs
-      squash = DROP.squash + (1 - DROP.squash) * p // 납작 → 원래대로
-    } else {
-      this.dropMs = null
-      this.nameTag.visible = true
-      this.bubblePending = this.waiting
-    }
-    this.view.scale.set(2 - squash, squash)
+  private appearTick(dtMs: number, scale: number) {
+    this.appearMs! += dtMs
+    const p = Math.min(1, this.appearMs! / this.appearDuration)
+    const eased = 1 - (1 - p) ** 3 // ease-out: 끝에서 천천히 내려앉는다
+    this.view.alpha = eased
+    const offset = this.appearFrom * (1 - eased)
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round((this.y - offset) * scale)
-    this.view.zIndex = Math.round(this.y * scale) // 떨어지는 동안에도 앞뒤 순서는 서 있을 자리 기준
+    this.view.zIndex = Math.round(this.y * scale) // 내려오는 동안에도 앞뒤 순서는 서 있을 자리 기준
+    if (p >= 1) {
+      this.appearMs = null
+      this.view.alpha = 1
+      this.bubblePending = this.waiting
+    }
   }
 
+  /** 정원에서 뺀다. 칸 텍스처(시트의 한 칸을 가리키는 작은 객체)만 지우고 시트 그림은 GuestLayer 가 Assets.unload 로 내린다 */
   destroy() {
     this.view.destroy({ children: true })
+    for (const frame of this.frames) frame.destroy(false)
   }
 
   private size = 0
@@ -202,7 +241,14 @@ export class GuestSprite {
     if (!this.target) {
       this.idleMs -= dtMs
       if (this.idleMs > 0) return
-      this.target = { x: rand(area.left, area.right), y: rand(area.top, area.bottom) }
+      // 다음 목적지는 지금 자리 근처에서 (각자 자기 동네를 산책하듯).
+      // 정원 전체에서 고르면 긴 정원(하객 200명이면 폰 7화면)에서는 목적지가 대부분 한쪽(위쪽 하객은 아래)이라
+      // 한 방향으로만 걷고, 오래 지나면 모두 정원 가운데로 모였다
+      const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+      this.target = {
+        x: clamp(this.x + rand(-WANDER.x, WANDER.x), area.left, area.right),
+        y: clamp(this.y + rand(-WANDER.y, WANDER.y), area.top, area.bottom),
+      }
     }
 
     if (this.stepPauseMs > 0) {
@@ -234,16 +280,16 @@ export class GuestSprite {
     if (!this.body.playing) this.body.gotoAndPlay(WALK_STILL_FRAMES) // 서 있다가 걷기 시작: 정지 칸 말고 걷는 칸부터
   }
 
+  /** 떠 있는 말풍선의 남은 시간을 줄이고 다 되면 내린다. 언제 말할지는 GuestLayer 가 정한다 (한 번에 2명까지) */
   private talk(dtMs: number) {
     if (this.bubbleMs > 0) {
       this.bubbleMs -= dtMs
-      if (this.bubbleMs <= 0) this.bubble.hide()
-      return
-    }
-    this.talkInMs -= dtMs
-    if (this.talkInMs <= 0) {
-      this.talkInMs = rand(10000, 30000)
-      this.say()
+      // 말하다가 단상 가까이(talkTop 위)로 걸어 들어가면 말풍선을 내린다 — 신랑·신부를 가리지 않게
+      if (this.bubbleMs <= 0 || this.y < this.talkTop) {
+        this.bubbleMs = 0
+        this.bubblePending = false
+        this.bubble.hide()
+      }
     }
   }
 }

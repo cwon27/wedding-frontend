@@ -1,7 +1,7 @@
 import { Assets, Container, Sprite, type Texture } from 'pixi.js'
 import topUrl from '../assets/backgrounds/bg_top.webp'
 import repeatUrl from '../assets/backgrounds/bg_repeat.webp'
-import { BACKGROUND_SOURCE_WIDTH } from '../config'
+import { BACKGROUND_SOURCE_WIDTH, GUESTS_PER_SCREEN, MIN_BACKGROUND_REPEATS, SCREEN_SOURCE_HEIGHT, WALK_AREA } from '../config'
 
 export interface Background {
   container: Container
@@ -9,6 +9,8 @@ export interface Background {
   height: number
   /** 배경 원본 좌표 기준 전체 높이 (캐릭터 이동 범위 계산용) */
   sourceHeight: number
+  /** 하객 수에 맞는 반복 타일 수 */
+  repeatsFor(guestCount: number): number
   /** 화면 폭이 바뀌거나 하객 수가 늘었을 때 다시 배치 */
   layout(screenWidth: number, repeats: number): void
 }
@@ -28,6 +30,12 @@ export async function createBackground(): Promise<Background> {
     container,
     height: 0,
     sourceHeight: 0,
+    repeatsFor(guestCount) {
+      // 걸을 수 있는 세로 길이가 하객 GUESTS_PER_SCREEN 명당 SCREEN_SOURCE_HEIGHT 가 되게
+      const needed = (guestCount / GUESTS_PER_SCREEN) * SCREEN_SOURCE_HEIGHT
+      const inTop = top.height - WALK_AREA.top - WALK_AREA.bottomMargin // 상단 그림 안에서 걸을 수 있는 길이
+      return Math.max(MIN_BACKGROUND_REPEATS, Math.ceil((needed - inTop) / repeat.height))
+    },
     layout(screenWidth, repeats) {
       const scale = screenWidth / BACKGROUND_SOURCE_WIDTH
       container.removeChildren().forEach((child) => child.destroy())

@@ -21,7 +21,33 @@ export function enableVerticalScroll(
     world.y = clamp(y)
   }
 
+  /** 부드럽게 옮기는 중인 애니메이션. 하객이 끌거나 휠을 굴리면 바로 멈추고 손을 따른다 */
+  let animation: number | null = null
+  const stopAnimation = () => {
+    if (animation !== null) cancelAnimationFrame(animation)
+    animation = null
+  }
+  /** y 까지 처음 빠르고 끝에서 천천히 (거리에 따라 0.4~0.9초). 움직임 줄이기 설정이면 바로 */
+  const animateTo = (y: number) => {
+    stopAnimation()
+    const from = world.y
+    const to = clamp(y)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      world.y = to
+      return
+    }
+    const duration = Math.min(900, Math.max(400, Math.abs(to - from) / 6))
+    const start = performance.now()
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration)
+      world.y = from + (to - from) * (1 - (1 - p) ** 3)
+      animation = p < 1 ? requestAnimationFrame(step) : null
+    }
+    animation = requestAnimationFrame(step)
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
+    stopAnimation()
     dragStartY = e.clientY
     worldStartY = world.y
     canvas.setPointerCapture(e.pointerId)
@@ -38,6 +64,7 @@ export function enableVerticalScroll(
     'wheel',
     (e) => {
       e.preventDefault()
+      stopAnimation()
       scrollTo(world.y - e.deltaY)
     },
     { passive: false },
@@ -46,5 +73,7 @@ export function enableVerticalScroll(
   return {
     /** 화면 크기나 배경 높이가 바뀐 뒤 범위를 다시 맞춘다 */
     refresh: () => scrollTo(world.y),
+    /** 맨 위로 부드럽게 ("맨 위로" 버튼) */
+    toTop: () => animateTo(0),
   }
 }

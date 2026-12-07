@@ -2,7 +2,7 @@ import { COUPLE_DEFAULT_MESSAGES } from '@wedding/api'
 import { AnimatedSprite, Assets, Container, Rectangle, Text, Texture } from 'pixi.js'
 import groomUrl from '../assets/couple/groom-idle.webp'
 import brideUrl from '../assets/couple/bride-idle.webp'
-import { bubbleZoom, characterBodySize, COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
+import { BACKGROUND_SOURCE_WIDTH, bubbleZoom, characterBodySize, COUPLE_BUBBLE_GAP_MS, COUPLE_BUBBLE_MS, COUPLE_FRAME_MS, COUPLE_SPOTS } from '../config'
 import { SpeechBubble } from './bubble'
 import { NAME_STYLE, nameFontSize } from './guest'
 
@@ -77,7 +77,7 @@ export class CoupleLayer {
     // 폰은 하객보다 크게. 폰/PC 구분과 이름표 크기는 하객 기준(size)을 그대로 쓴다
     const bodySize = characterBodySize(size)
     for (const p of this.people) {
-      p.bubble.tick(dtMs)
+      p.bubble.tick(dtMs, BACKGROUND_SOURCE_WIDTH * scale) // 가장자리에 걸리면 몸통만 안쪽으로
       if (size !== this.size) {
         p.sprite.scale.set(bodySize / p.frameHeight)
         p.nameTag.style.fontSize = nameFontSize(size)

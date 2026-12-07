@@ -8,6 +8,14 @@ type: Log
 
 ## 2026-12-07
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·10장 — "맨 위로" 버튼(화면 절반 넘게 내려가면 하단 버튼 위 오른쪽에 스르륵, 누르면 부드럽게 맨 위로). 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 떨어지는 연출은 보는 동안 새로 온 하객만(원래 있던 하객은 제자리 페이드인), 신랑·신부 가림을 몸(`top`)과 말풍선(`talkTop`, 그 띠에선 말 안 함)으로 나눠 맨 위 그림에 하객이 더 서게. 근거: 사용자 요청, 실제 확인.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 하객이 올라올 수 있는 위쪽 끝을 신랑·신부 이름표 + 가장 긴 말풍선 + 하객 키 아래로 (`guestTop`). 근거: 사용자 지적(하객이 신부 이름표를 가림).
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 하객 목적지를 정원 전체가 아니라 지금 자리 근처(`WANDER`)에서 고른다 (긴 정원에서 한 방향으로만 걸었다). 근거: 사용자 지적, 실제 측정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·7장 — 말풍선 잘림은 걷는 범위를 막지 않고 몸통만 화면 안으로 민다(말꼬리는 머리 위). 걷는 범위 제한은 하객이 가운데로 몰려서 되돌림. 근거: 사용자 결정, 실제 확인.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·7장 — 가까운 하객만 그림 올리기(위아래 0.5화면 받기, 1화면 넘으면 내리기), 나타나는 연출을 스르륵(위에서 감속 + 페이드)으로 통일, 말풍선 폭만큼 가장자리를 피해 걷기(검토 중), 3차 측정. 근거: 사용자 요청, 실제 측정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·7장 — 입장이 그림 로딩을 기다리지 않음(6장씩 뒤에서), 정원 길이를 하객 25명당 중간 그림 한 장 높이로, 하객 말풍선은 한 번에 2명(화면 안 무작위), 2차 측정. 근거: 사용자 요청, 실제 측정.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 7장 — 하객 200명 1차 성능 측정 결과(첫 접속 약 15초·31MB, 그래픽 메모리 약 338MB, 입장 버튼이 그림 로딩을 기다림). 근거: 실제 측정.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 캐릭터 만들기 잠금이 버튼만 막고, 서버도 `CHARACTER_CREATION` 으로 따로 잠근다(409 `CREATION_CLOSED`). 근거: 사용자 요청.
 
 ## 2026-12-04

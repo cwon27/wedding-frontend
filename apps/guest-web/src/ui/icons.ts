@@ -16,6 +16,8 @@ const ICONS = {
   close: [['path', 'M6 6l12 12M18 6 6 18']],
   chevronLeft: [['path', 'M15 18l-6-6 6-6']],
   chevronRight: [['path', 'M9 18l6-6-6-6']],
+  // 위쪽 화살표: 맨 위로
+  arrowUp: [['path', 'M12 19V5M5 12l7-7 7 7']],
   // 지하철: 둥근 차체 + 창 + 바퀴 + 선로
   subway: [
     ['rect', 5, 3, 14, 15, 4],
@@ -45,7 +47,7 @@ export function icon(name: IconName, label?: string): SVGSVGElement {
   svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('fill', 'none')
   svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', ['copy', 'check', 'chevronLeft', 'chevronRight'].includes(name) ? '2' : '1.8')
+  svg.setAttribute('stroke-width', ['copy', 'check', 'chevronLeft', 'chevronRight', 'arrowUp'].includes(name) ? '2' : '1.8')
   svg.setAttribute('stroke-linecap', 'round')
   svg.setAttribute('stroke-linejoin', 'round')
   if (label) {
