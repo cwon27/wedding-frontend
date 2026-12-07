@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-04T16:00:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-07T05:20:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -486,6 +486,8 @@ PixiJS 캔버스 글자(이름표, 말풍선)는 폰트가 받아진 뒤 그려�
 **캐릭터 만들기 임시 잠금**: 캐릭터 생성이 개발 중이라 먼저 배포할 때는 "🎨 내 캐릭터 만들기" 를 눌러도 창 대신
 "캐릭터 만들기는 아직 준비 중이에요!" 안내(`ui/toast.ts`, 하단 버튼 위에 2.2초)만 뜬다. 환경변수 `VITE_CHARACTER_CREATION=open` 이면 원래대로 창이 열린다
 (로컬은 `.env.local`, 배포는 Vercel 환경변수 — 코드 수정 없이 켤 수 있게). 안내를 연달아 눌러도 겹치지 않고 시간만 늘어난다.
+이 잠금은 버튼만 막는다. **서버도 따로 잠근다** (백엔드 `CHARACTER_CREATION`, 값이 없으면 닫힘): 버튼만 막으면 API 를 직접 불러 AI 비용을 쓸 수 있어서다.
+서버가 닫혀 있으면 새로 만들기가 409 `CREATION_CLOSED` "지금은 캐릭터를 만들 수 없어요." 이고, 만들기 창은 서버 메시지를 그대로 보여 준다. 하객에게 열 때·예식 당일 닫을 때는 두 값(Vercel, Railway)을 같이 바꾼다.
 
 **하단 버튼**: 마우스를 올리면 바탕이 살짝 밝아지고 테두리가 또렷해진다 (`@media (hover: hover)`: 터치 기기는 hover 가 눌린 채 남아서 제외). "🎨 내 캐릭터 만들기"(만들기 창), "💒 예식 안내". 예식 안내는 일시(한국 시간), 장소·주소 복사,
 카카오 지도(`VITE_KAKAO_MAP_KEY` 가 있을 때만 SDK 를 불러와 주소 → 좌표 → 마커), 오시는 길, 접히는 계좌 목록(`details`)과 복사 버튼.

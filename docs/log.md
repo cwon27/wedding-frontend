@@ -6,6 +6,10 @@ type: Log
 
 <!-- 최신 날짜가 위. 한 줄에 무엇을, 어느 문서에, 근거가 무엇인지. -->
 
+## 2026-12-07
+
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 캐릭터 만들기 잠금이 버튼만 막고, 서버도 `CHARACTER_CREATION` 으로 따로 잠근다(409 `CREATION_CLOSED`). 근거: 사용자 요청.
+
 ## 2026-12-04
 
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 다시 만들기를 다 썼을 때·삭제된 캐릭터 안내 문구에 "신랑·신부에게 문의해주세요". 근거: 사용자 요청.
