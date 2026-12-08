@@ -8,6 +8,8 @@ import {
   characterBodySize,
   COUPLE_FIRST_TALK_MS,
   COUPLE_SPOTS,
+  DRAG_EDGE_SCROLL,
+  DRAG_THRESHOLD,
   SYNC_INTERVAL_MS,
   TOP_BUTTON_AFTER_SCREENS,
   WALK_AREA,
@@ -16,7 +18,7 @@ import { createBackground } from './scene/background'
 import { loadBubbleArt, maxBubbleHeight } from './scene/bubble'
 import { CoupleLayer } from './scene/couple'
 import { GuestLayer } from './scene/guests'
-import { nameFontSize, type WalkArea } from './scene/guest'
+import { type GuestSprite, nameFontSize, type WalkArea } from './scene/guest'
 import { enableVerticalScroll } from './scene/scroll'
 import { createCharacterDialog } from './ui/createCharacter'
 import { h, watchOverlays } from './ui/dom'
@@ -58,7 +60,8 @@ export async function startApp() {
 
   // 신랑을 누르면 방명록 목록, 신부를 누르면 웨딩 갤러리가 열려서 신랑·신부보다 먼저 만든다
   const gallery = createGallery(api)
-  const guestList = createGuestList(api)
+  // 목록에서 하객을 누르면 정원의 그 하객에게 간다 (focusGuest 는 아래에서 정원을 만든 뒤 정의)
+  const guestList = createGuestList(api, (id) => focusGuest(id))
   const weddingInfo = createWeddingInfo(api)
   const [background, , couple] = await Promise.all([
     createBackground(),
@@ -111,7 +114,7 @@ export async function startApp() {
   // 하객 수에 맞춰 반복 타일 수를 늘린다 (그림을 받기 전의 하객도 센다 — 처음부터 넓게 흩어지게)
   const repeats = () => background.repeatsFor(guests.count)
   let laidOutRepeats = 0
-  const scroll = enableVerticalScroll(app, world, () => background.height)
+  const scroll = enableVerticalScroll(app, world, () => background.height, () => drag !== null)
   const relayout = () => {
     laidOutRepeats = repeats()
     background.layout(app.screen.width, laidOutRepeats)
@@ -120,7 +123,74 @@ export async function startApp() {
   relayout()
   app.renderer.on('resize', relayout)
 
+  /**
+   * 하객 끌기. 하객을 누르면 잡고(drag), DRAG_THRESHOLD 넘게 움직이면 끌기 시작 — 그보다 적게 움직이고 떼면 탭(말풍선).
+   * 잡은 손가락으로는 정원을 스크롤하지 않는다. 자리는 매 프레임 손가락 위치로 맞춘다(가장자리에서 정원이 스크롤돼도 손가락 아래에 있게).
+   * offset: 누른 곳과 발의 차이 — 머리를 잡았으면 머리가 손가락 아래에 그대로 있게
+   */
+  let drag: {
+    sprite: GuestSprite
+    start: { x: number; y: number }
+    last: { x: number; y: number }
+    offset: { x: number; y: number }
+    active: boolean
+  } | null = null
+  guests.onPress = (sprite, global) => {
+    const feet = sprite.view.getGlobalPosition()
+    drag = { sprite, start: global, last: global, offset: { x: feet.x - global.x, y: feet.y - global.y }, active: false }
+  }
+  const toCanvas = (e: PointerEvent) => {
+    const rect = app.canvas.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    drag.last = toCanvas(e)
+    if (!drag.active && Math.hypot(drag.last.x - drag.start.x, drag.last.y - drag.start.y) > DRAG_THRESHOLD) {
+      drag.active = true
+      drag.sprite.startDrag()
+    }
+  })
+  /** 잡은 하객의 발을 손가락 위치(+ offset)로. 정원이 스크롤돼도 맞게 world.y 를 뺀다 */
+  const followFinger = () => {
+    if (!drag) return
+    const s = scale()
+    drag.sprite.dragTo((drag.last.x + drag.offset.x) / s, (drag.last.y + drag.offset.y - world.y) / s, walkArea())
+  }
+  const endDrag = (e: PointerEvent) => {
+    if (drag?.active && !drag.sprite.view.destroyed) {
+      // 빠르게 끌고 놓으면 다음 프레임 전에 손을 떼서 마지막 위치가 안 들어갔다 → 놓는 순간 한 번 더 맞춘다
+      drag.last = toCanvas(e)
+      followFinger()
+      drag.sprite.endDrag()
+    }
+    drag = null
+  }
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
+
+  const dragTick = (dtMs: number) => {
+    if (!drag?.active) return
+    if (drag.sprite.view.destroyed) {
+      drag = null // 끄는 사이 삭제됨
+      return
+    }
+    const { zone, speed } = DRAG_EDGE_SCROLL
+    if (drag.last.y < zone) scroll.by((-speed * dtMs) / 1000)
+    else if (drag.last.y > app.screen.height - zone) scroll.by((speed * dtMs) / 1000)
+    followFinger()
+  }
+
+  /** 방명록 목록에서 하객을 눌렀을 때: 그 하객을 화면 가운데로 스크롤하고, 하객은 잠시 멈춰 말풍선 */
+  const focusGuest = (id: string) => {
+    guestList.close()
+    const spot = guests.focus(id)
+    if (spot) scroll.centerOn(spot.y * scale() - characterBodySize(app.screen.width * CHARACTER_SIZE_RATIO) / 2) // 발이 아니라 몸 가운데를
+    else showToast('정원에서 이 하객을 찾지 못했어요')
+  }
+
   app.ticker.add((ticker) => {
+    dragTick(ticker.deltaMS)
     couple.tick(ticker.deltaMS, scale(), app.screen.width * CHARACTER_SIZE_RATIO)
     // 지금 보이는 세로 범위 (배경 원본 좌표). world 를 위로 올려 스크롤하므로 -world.y 가 화면 맨 위
     const view = { top: -world.y / scale(), bottom: (-world.y + app.screen.height) / scale() }

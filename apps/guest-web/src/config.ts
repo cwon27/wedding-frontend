@@ -37,6 +37,26 @@ export const CHARACTER_SIZE_RATIO = 0.17
  */
 export const WANDER = { x: 350, y: 400 }
 
+/**
+ * 하객끼리 떨어져 있으려는 거리 (배경 원본 px, 발 위치 기준 타원의 가로·세로 반지름). 이 타원 안에 다른 하객이 있으면 "겹쳤다" 로 본다.
+ * - 처음 자리, 다음 목적지를 고를 때 후보 몇 군데 중 이웃과 가장 먼 곳을 고른다
+ * - 서 있는데 누가 이 안에 있으면 쉬는 시간을 줄이고 덜 붐비는 쪽으로 걸어간다
+ * 폰(375px)에서 하객 몸은 배경 원본 약 가로 110 x 세로 230px. 늘리면 더 띄엄띄엄, 줄이면 더 모여 선다.
+ * 너무 크게 잡으면(200명이면 한 화면에 25명) 자리가 모자라 계속 돌아다닌다 — x 140, y 120 이 넘지 않게
+ */
+export const GUEST_SPACING = { x: 95, y: 85 }
+/** 다음 자리를 고를 때 비교해 보는 후보 수. 많을수록 잘 흩어지지만 덜 자연스럽다(늘 빈 곳만 감) */
+export const SPACING_CANDIDATES = 6
+
+/** 하객을 끌어다 놓은 뒤 그 자리에 서 있는 시간 (이 사이에서 무작위). 그 뒤 그 자리에서 다시 걷는다 */
+export const DROP_PAUSE_MS = { min: 2000, max: 3000 }
+/** 끌다가 손가락이 화면 위·아래 가장자리에서 이만큼(화면 px) 안이면 정원을 그쪽으로 스크롤한다. speed 는 화면 px / 초 */
+export const DRAG_EDGE_SCROLL = { zone: 70, speed: 500 }
+/** 이만큼(화면 px) 넘게 움직여야 끌기로 본다. 그보다 적으면 탭 (말풍선) */
+export const DRAG_THRESHOLD = 8
+/** 방명록 목록에서 하객을 눌러 찾아갔을 때 그 하객이 멈춰 말하는 시간 */
+export const FOCUS_HOLD_MS = 5000
+
 /** 걷는 속도 (배경 원본 좌표 px / 초) */
 export const WALK_SPEED = 70
 

@@ -1220,6 +1220,90 @@ body {
 }
 
 /* 방명록 목록 */
+/* 창 최소 높이: 하객 5명일 때 폰(375x812)에서 잰 높이 610px. 검색으로 줄이 줄거나 하객이 없어도 창이 쪼그라들지 않는다.
+   무대가 이보다 낮으면 무대 높이까지만 (창은 원래 무대 높이를 넘지 않는다) */
+.panel.guest-list-panel {
+  min-height: min(610px, 100%);
+}
+
+/* 검색 칸: 목록을 내려도 위에 붙어 있다. 바탕을 창과 같게 칠해 뒤로 지나가는 카드가 비치지 않게 */
+.guest-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 12px;
+  height: 46px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.6);
+  color: var(--muted);
+}
+
+.guest-search svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.guest-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px; /* 16px 미만이면 아이폰이 입력할 때 화면을 확대한다 */
+}
+
+.guest-search-input::placeholder {
+  color: var(--muted);
+}
+
+/* 브라우저 기본 지우기(x)는 숨기고 우리 버튼을 쓴다 (기기마다 모양이 달라서) */
+.guest-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.guest-search:focus-within {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.guest-search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  cursor: pointer;
+}
+
+.guest-search-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.guest-search-clear[hidden],
+.guest-list li[hidden] {
+  display: none;
+}
+
+.guest-empty {
+  margin: 24px 0;
+  text-align: center;
+}
+
 .guest-list {
   display: grid;
   gap: 10px;
@@ -1233,10 +1317,23 @@ body {
   grid-template-columns: 56px 1fr;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  margin: 0;
   padding: 10px;
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   background: var(--panel-fill);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer; /* 누르면 정원의 그 하객에게 간다 */
+}
+
+@media (hover: hover) {
+  .guest-entry:hover {
+    background: var(--panel-fill-strong);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
 }
 
 .guest-entry img {

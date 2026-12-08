@@ -8,6 +8,8 @@ type: Log
 
 ## 2026-12-08
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 방명록 목록 창 최소 높이 610px(하객 5명 기준). 근거: 사용자 요청, 검색 1명·0명에서도 610px 확인.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·7·10장 — 하객 끌어다 놓기(놓으면 2~3초 서 있다가 다시 걷기, 가장자리 스크롤, 누르는 영역은 몸만), 하객끼리 겹치지 않게(`GUEST_SPACING`, 덜 붐비는 곳 고르기 + 겹치면 걸어서 비키기), 방명록 목록 검색(부분 일치, 치는 대로)·누르면 그 하객에게 가서 멈춤+말풍선. 근거: 사용자 요청, 예시 방명록 동작 확인, 로컬 브라우저 확인.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 신랑·신부 새 그림체와 대기 애니메이션(신부 부케 향기, 신랑 손 흔들기), `idle.py` 로 만드는 방법. 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 사이트 아이콘(파비콘 4종, 하객·관리자)도 같은 도트 하트로. 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 하트를 13x12 도트 그림으로 (`tools/heart/make_heart.py`, 3배 최근접). 근거: 사용자 요청.

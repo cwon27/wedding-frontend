@@ -16,6 +16,11 @@ const ICONS = {
   close: [['path', 'M6 6l12 12M18 6 6 18']],
   chevronLeft: [['path', 'M15 18l-6-6 6-6']],
   chevronRight: [['path', 'M9 18l6-6-6-6']],
+  // 돋보기: 방명록 검색
+  search: [
+    ['circle', 11, 11, 7],
+    ['path', 'M20 20l-4-4'],
+  ],
   // 위쪽 화살표: 맨 위로
   arrowUp: [['path', 'M12 19V5M5 12l7-7 7 7']],
   // 지하철: 둥근 차체 + 창 + 바퀴 + 선로

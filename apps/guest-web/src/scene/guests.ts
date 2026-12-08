@@ -1,7 +1,7 @@
 import { Assets, Container, type Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { GUEST_TALK, IMAGE_LOAD_CONCURRENCY, WAITING_SPOT } from '../config'
-import { type Appear, GuestSprite, type WalkArea } from './guest'
+import { FOCUS_HOLD_MS, GUEST_SPACING, GUEST_TALK, IMAGE_LOAD_CONCURRENCY, SPACING_CANDIDATES, WAITING_SPOT } from '../config'
+import { type Appear, GuestSprite, randomTarget, type WalkArea } from './guest'
 
 /**
  * 정원에 보일 캐릭터: 걷기 시트까지 완성됐거나, 후보를 골라 걷기 시트를 기다리는 중(정지 그림으로 대기).
@@ -45,7 +45,16 @@ interface Guest {
   appear: Appear
   /** 그림이 그려지면 말풍선을 띄운다 (방금 만든 내 캐릭터) */
   sayWhenShown: boolean
+  /** 그림이 그려지면 이만큼 멈춰 서 있는다 (방명록 목록에서 찾아왔는데 아직 그림이 없을 때) */
+  holdWhenShownMs: number
 }
+
+/**
+ * 두 자리가 겹친 정도: 발 위치 사이를 GUEST_SPACING 타원으로 잰 거리. 1 보다 작으면 겹쳤다.
+ * 사람은 옆으로 붙어 서면 몸이 겹쳐 보이고, 앞뒤로는 조금 붙어도 앞사람이 뒷사람 아래쪽만 가려서 가로·세로 기준을 따로 둔다
+ */
+const spacing = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot((a.x - b.x) / GUEST_SPACING.x, (a.y - b.y) / GUEST_SPACING.y)
 
 /** 그려야 할 그림이 지금 그림과 다르다 (아직 없음, 또는 대기 그림 → 걷기 시트) */
 const needsImage = (g: Guest) => g.imageUrl !== imageOf(g.data)
@@ -99,7 +108,9 @@ export class GuestLayer {
       if (!guest) {
         // 정원을 보는 동안 새로 온 하객만 떨어진다 (처음 들어올 때 이미 있던 하객은 제자리에서 페이드인)
         const appear: Appear = this.firstListApplied ? 'drop' : 'fade'
-        this.guests.set(c.id, { data: c, x: NaN, y: NaN, sprite: null, imageUrl: null, loading: false, appear, sayWhenShown: false })
+        this.guests.set(c.id, {
+          data: c, x: NaN, y: NaN, sprite: null, imageUrl: null, loading: false, appear, sayWhenShown: false, holdWhenShownMs: 0,
+        })
         continue
       }
       const wasWaiting = guest.data.status !== 'complete'
@@ -120,10 +131,65 @@ export class GuestLayer {
         guest.x = WAITING_SPOT.x + rand(-WAITING_SPOT.spreadX, WAITING_SPOT.spreadX)
         guest.y = WAITING_SPOT.y + rand(-WAITING_SPOT.spreadY, WAITING_SPOT.spreadY)
       } else {
-        guest.x = rand(area.left, area.right)
-        guest.y = rand(area.top, area.bottom)
+        // 정원 아무 곳 중 이웃과 가장 먼 곳 (처음부터 겹쳐 서지 않게)
+        const spot = this.leastCrowded(
+          () => ({ x: rand(area.left, area.right), y: rand(area.top, area.bottom) }),
+          guest,
+        )
+        guest.x = spot.x
+        guest.y = spot.y
       }
     }
+  }
+
+  /**
+   * 후보 SPACING_CANDIDATES 곳을 뽑아 가장 가까운 이웃과의 거리(spacing)가 가장 먼 곳. 겹치지 않는 후보가 나오면 바로 쓴다.
+   * 하객 수 x 후보 수만큼 재지만, 목적지는 하객마다 몇 초에 한 번 고르고 200명이라도 한 번에 1200번 남짓이라 가볍다
+   */
+  private leastCrowded(candidate: () => { x: number; y: number }, self: Guest) {
+    let best = candidate()
+    let bestScore = -1
+    for (let i = 0; i < SPACING_CANDIDATES; i++) {
+      const spot = i === 0 ? best : candidate()
+      const score = this.nearestSpacing(spot, self)
+      if (score > bestScore) {
+        best = spot
+        bestScore = score
+      }
+      if (score >= 1) break
+    }
+    return best
+  }
+
+  /** spot 에서 가장 가까운 다른 하객까지의 spacing (아직 자리를 안 정한 하객은 빼고) */
+  private nearestSpacing(spot: { x: number; y: number }, self: Guest) {
+    let nearest = Infinity
+    for (const other of this.guests.values()) {
+      if (other === self || Number.isNaN(other.x)) continue
+      nearest = Math.min(nearest, spacing(spot, other))
+    }
+    return nearest
+  }
+
+  /** 하객을 손가락으로 누르면 부른다 (app 이 끌기를 처리한다). 대기 중이거나 나타나는 중이면 부르지 않는다 */
+  onPress: ((sprite: GuestSprite, global: { x: number; y: number }) => void) | null = null
+
+  /**
+   * 방명록 목록에서 하객을 눌렀을 때: 그 하객을 멈춰 세우고 말풍선을 띄운다.
+   * 그림이 아직 없으면(멀어서 안 받았거나 내렸음) 자리는 그대로 멈춰 있으니, 스크롤해서 가까워져 그려지는 순간에 멈춤 + 말풍선.
+   * @returns 그 하객의 자리 (배경 원본 좌표). 정원에 없으면 null
+   */
+  focus(id: string): { x: number; y: number } | null {
+    const guest = this.guests.get(id)
+    if (!guest || Number.isNaN(guest.x)) return null
+    if (guest.sprite && !needsImage(guest)) {
+      guest.sprite.hold(FOCUS_HOLD_MS)
+      guest.sprite.say(FOCUS_HOLD_MS)
+    } else {
+      guest.holdWhenShownMs = FOCUS_HOLD_MS
+      guest.sayWhenShown = true
+    }
+    return { x: guest.x, y: guest.y }
   }
 
   /** 특정 캐릭터의 말풍선을 띄운다 (방금 만든 내 캐릭터 등). 아직 그림이 없으면 그려지는 순간에 */
@@ -144,10 +210,13 @@ export class GuestLayer {
     const far = { top: view.top - height * UNLOAD_SCREENS, bottom: view.bottom + height * UNLOAD_SCREENS }
     this.viewCenter = (view.top + view.bottom) / 2
 
+    // 다음 목적지: 지금 자리 근처 후보 중 이웃과 가장 먼 곳
+    const pickFor = (guest: Guest) => (from: { x: number; y: number }, a: WalkArea) =>
+      this.leastCrowded(() => randomTarget(from, a), guest)
     for (const [id, guest] of this.guests) {
       if (Number.isNaN(guest.x)) continue
       if (guest.sprite) {
-        guest.sprite.tick(dtMs, area, scale, size)
+        guest.sprite.tick(dtMs, area, scale, size, pickFor(guest))
         const { x, y } = guest.sprite.position
         guest.x = x
         guest.y = y
@@ -160,6 +229,24 @@ export class GuestLayer {
     }
     this.pump()
     this.directTalk(dtMs, screenHeight)
+    this.separate(dtMs)
+  }
+
+  /** 겹침 확인 간격. 매 프레임 할 일이 아니다 (하객 50명이면 1200번 남짓 비교) */
+  private separateMs = 0
+  /**
+   * 그림이 있는(가까운) 하객 중 서 있는데 다른 하객과 겹친(spacing < 1) 하객은 쉬는 시간을 줄여 곧 덜 붐비는 쪽으로 걷게 한다.
+   * 밀어내지 않고 걸어서 비키게 한 이유: 걷는 동작 없이 미끄러지면 어색하다. 끌어다 놓은 하객도 잠시 서 있다가 비켜 간다
+   */
+  private separate(dtMs: number) {
+    this.separateMs -= dtMs
+    if (this.separateMs > 0) return
+    this.separateMs = 500
+    const shown = [...this.guests.values()].filter((g) => g.sprite && g.sprite.draggable)
+    for (const guest of shown) {
+      if (!guest.sprite!.standing) continue
+      if (shown.some((other) => other !== guest && spacing(guest, other) < 1)) guest.sprite!.moveSoon()
+    }
   }
 
   /**
@@ -220,6 +307,13 @@ export class GuestLayer {
       this.dropImage(guest) // 대기 그림 → 걷기 시트로 바꾸는 경우 (자리는 guest.x/y 에 남아 있다)
       const sprite = new GuestSprite(guest.data, image, this.area(), { x: guest.x, y: guest.y }, appear)
       guest.sprite = sprite
+      sprite.view.on('pointerdown', (e) => {
+        if (sprite.draggable) this.onPress?.(sprite, { x: e.global.x, y: e.global.y })
+      })
+      if (guest.holdWhenShownMs > 0) {
+        sprite.hold(guest.holdWhenShownMs)
+        guest.holdWhenShownMs = 0
+      }
       guest.imageUrl = url
       guest.appear = 'fade' // 멀어졌다 돌아와 다시 그릴 때는 제자리에서 페이드인
       this.view.addChild(sprite.view)

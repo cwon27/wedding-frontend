@@ -4,6 +4,7 @@ import {
   APPEAR,
   BACKGROUND_SOURCE_WIDTH,
   bubbleZoom,
+  DROP_PAUSE_MS,
   characterBodySize,
   FONT,
   isWideStage,
@@ -27,10 +28,16 @@ export interface WalkArea {
   talkTop: number
 }
 
+/** 다음 목적지 고르기: 지금 자리 근처 후보 중 GuestLayer 가 덜 붐비는 곳을 고른다 (없으면 무작위) */
+export type TargetPicker = (from: { x: number; y: number }, area: WalkArea) => { x: number; y: number }
+
 /** 나타나는 방식: drop = 위에서 스르륵 내려오며 (새로 온 하객), fade = 제자리에서 페이드인 (원래 있던 하객), none = 그대로 */
 export type Appear = 'drop' | 'fade' | 'none'
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min)
+
+/** 누르는 영역의 폭 (캐릭터 칸 폭에 대한 비율). 하객 몸은 칸 가운데 약 절반이다 */
+const HIT_WIDTH = 0.5
 
 /** 걷기 시트가 준비되기 전, 고른 캐릭터가 서 있는 말풍선 */
 const WAITING_TEXT = '입장 대기 중...'
@@ -85,6 +92,10 @@ export class GuestSprite {
   private appearDuration: number = APPEAR.dropMs
   /** 마지막으로 받은 talkTop (탭해서 말할 때 확인) */
   private talkTop = -Infinity
+  /** 손가락으로 끌고 있는 중: 걷기 동작만 하고 자리는 손가락을 따른다 */
+  private dragging = false
+  /** 방금 끌기를 끝냈다: 손을 뗄 때 같이 오는 탭(말풍선)을 한 번 무시한다 */
+  private justDropped = false
 
   /**
    * @param image 걷기 시트, 대기 모드면 고른 정지 그림
@@ -107,6 +118,10 @@ export class GuestSprite {
     this.body.animationSpeed = 1000 / WALK_FRAME_MS / 60
     // 걷기 한 바퀴가 끝나 정지 칸(0번)으로 돌아오면: 그 그림으로 멈춰 서서 1~2초 쉬었다가 다시 걷는다
     this.body.onLoop = () => {
+      if (this.dragging) {
+        this.body.gotoAndPlay(WALK_STILL_FRAMES) // 끄는 동안은 정지 칸 없이 계속 걷는 동작
+        return
+      }
       if (!this.target) return
       this.body.gotoAndStop(0)
       this.stepPauseMs = rand(WALK_PAUSE_MS.min, WALK_PAUSE_MS.max)
@@ -130,7 +145,13 @@ export class GuestSprite {
     this.view.addChild(this.body, this.nameTag, this.bubble.view)
     this.view.eventMode = 'static'
     this.view.cursor = 'pointer'
-    this.view.on('pointertap', () => this.say())
+    this.view.on('pointertap', () => {
+      if (this.justDropped) {
+        this.justDropped = false
+        return
+      }
+      this.say()
+    })
   }
 
   get id() {
@@ -140,6 +161,55 @@ export class GuestSprite {
   /** 지금 서 있는 자리 (배경 원본 좌표). 대기 모드 캐릭터를 같은 자리에서 걷는 캐릭터로 바꿀 때 쓴다 */
   get position() {
     return { x: this.x, y: this.y }
+  }
+
+  /** 끌 수 있는 하객인가: 걷는 캐릭터이고 나타나는 연출이 끝났다 (대기 중인 캐릭터는 꽃길 가운데 그대로) */
+  get draggable() {
+    return !this.waiting && this.appearMs === null
+  }
+
+  /** 끌기 시작: 가던 길을 멈추고 제자리에서 걷는 동작만 계속한다 */
+  startDrag() {
+    this.dragging = true
+    this.target = null
+    this.stepPauseMs = 0
+    this.body.gotoAndPlay(WALK_STILL_FRAMES)
+  }
+
+  /** 끄는 중: 발을 (x, y) 로 (걷는 영역 안으로 잘라서). 움직인 방향을 본다 */
+  dragTo(x: number, y: number, area: WalkArea) {
+    const nx = Math.max(area.left, Math.min(area.right, x))
+    const ny = Math.max(area.top, Math.min(area.bottom, y))
+    const dx = nx - this.x
+    if (Math.abs(dx) > 0.5) this.face(dx)
+    this.x = nx
+    this.y = ny
+  }
+
+  /** 끌기 끝: 그 자리에 잠시(DROP_PAUSE_MS) 서 있다가 거기서 다시 걷는다 */
+  endDrag() {
+    this.dragging = false
+    this.justDropped = true
+    window.setTimeout(() => (this.justDropped = false), 0) // 탭이 안 오는 경우(다른 곳에서 손을 뗌)에도 다음 탭은 받게
+    this.hold(rand(DROP_PAUSE_MS.min, DROP_PAUSE_MS.max))
+  }
+
+  /** 그 자리에 ms 동안 정지 그림으로 서 있다가 다시 걷는다 (끌어다 놓았을 때, 방명록 목록에서 찾아왔을 때) */
+  hold(ms: number) {
+    this.target = null
+    this.stepPauseMs = 0
+    this.idleMs = ms
+    this.body.gotoAndStop(0)
+  }
+
+  /** 서 있는 중이면 쉬는 시간을 줄여 곧 걷게 한다 (옆 하객과 겹쳐 서 있을 때 GuestLayer 가 부른다) */
+  moveSoon() {
+    if (!this.target && !this.dragging && this.idleMs > 600) this.idleMs = rand(200, 600)
+  }
+
+  /** 서 있는 중인가 (걷는 중도, 끌리는 중도 아니다) */
+  get standing() {
+    return !this.target && !this.dragging
   }
 
   update(data: Character) {
@@ -171,7 +241,7 @@ export class GuestSprite {
   }
 
   /** 매 프레임 호출. scale = 화면 px / 배경 원본 px, size = 캐릭터 화면 크기 */
-  tick(dtMs: number, area: WalkArea, scale: number, size: number) {
+  tick(dtMs: number, area: WalkArea, scale: number, size: number, pickTarget?: TargetPicker) {
     if (size !== this.size) this.resize(size)
     this.talkTop = area.talkTop
     if (this.appearMs !== null) {
@@ -179,7 +249,7 @@ export class GuestSprite {
       return
     }
     if (!this.waiting) {
-      this.walk(dtMs, area)
+      if (!this.dragging) this.walk(dtMs, area, pickTarget)
       this.talk(dtMs)
     }
 
@@ -191,7 +261,8 @@ export class GuestSprite {
 
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round(this.y * scale)
-    this.view.zIndex = this.view.y // 아래쪽 캐릭터가 위쪽 캐릭터를 가린다
+    // 아래쪽 캐릭터가 위쪽 캐릭터를 가린다. 끌고 있는 하객은 맨 앞에
+    this.view.zIndex = this.dragging ? Number.MAX_SAFE_INTEGER : this.view.y
   }
 
   /**
@@ -230,6 +301,9 @@ export class GuestSprite {
     this.nameTag.style.fontSize = nameFontSize(size)
     this.nameTag.y = 2
     this.bubble.view.y = -bodySize - 4
+    // 누르는 영역은 몸만: 걷기 칸(192px)은 양옆이 투명이라 칸 전체로 잡으면 옆 하객 근처 빈 곳을 눌러도 그 하객이 잡혔다.
+    // 캐릭터는 칸 가운데 약 절반 폭을 차지한다 (발 기준점이 0,0)
+    this.view.hitArea = new Rectangle(-bodySize * HIT_WIDTH / 2, -bodySize, bodySize * HIT_WIDTH, bodySize)
     if (this.bubble.visible) this.bubblePending = true // 크기가 바뀌면 새 크기로 다시 (글자도 처음부터)
   }
 
@@ -237,18 +311,16 @@ export class GuestSprite {
     return this.waiting ? WAITING_TEXT : (this.data.dialogue ?? '')
   }
 
-  private walk(dtMs: number, area: WalkArea) {
+  private walk(dtMs: number, area: WalkArea, pickTarget?: TargetPicker) {
     if (!this.target) {
       this.idleMs -= dtMs
       if (this.idleMs > 0) return
       // 다음 목적지는 지금 자리 근처에서 (각자 자기 동네를 산책하듯).
       // 정원 전체에서 고르면 긴 정원(하객 200명이면 폰 7화면)에서는 목적지가 대부분 한쪽(위쪽 하객은 아래)이라
-      // 한 방향으로만 걷고, 오래 지나면 모두 정원 가운데로 모였다
-      const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
-      this.target = {
-        x: clamp(this.x + rand(-WANDER.x, WANDER.x), area.left, area.right),
-        y: clamp(this.y + rand(-WANDER.y, WANDER.y), area.top, area.bottom),
-      }
+      // 한 방향으로만 걷고, 오래 지나면 모두 정원 가운데로 모였다. 덜 붐비는 곳 고르기는 GuestLayer 가 (pickTarget)
+      this.target = pickTarget ? pickTarget({ x: this.x, y: this.y }, area) : randomTarget({ x: this.x, y: this.y }, area)
+      // 끌어다 놓았거나 찾아와서 멈췄던 하객: 정지 그림에서 바로 걷는 칸부터
+      if (!this.body.playing) this.body.gotoAndPlay(WALK_STILL_FRAMES)
     }
 
     if (this.stepPauseMs > 0) {
@@ -273,11 +345,14 @@ export class GuestSprite {
     this.x += (dx / dist) * step
     this.y += (dy / dist) * step
 
-    // 시트는 오른쪽을 보고 걷는다 → 왼쪽으로 갈 때만 좌우 반전. 거의 위아래로만 갈 때는 보던 방향을 그대로 둔다
-    if (Math.abs(dx) > 0.5) {
-      this.body.scale.x = dx < 0 ? -Math.abs(this.body.scale.x) : Math.abs(this.body.scale.x)
-    }
+    // 거의 위아래로만 갈 때는 보던 방향을 그대로 둔다
+    if (Math.abs(dx) > 0.5) this.face(dx)
     if (!this.body.playing) this.body.gotoAndPlay(WALK_STILL_FRAMES) // 서 있다가 걷기 시작: 정지 칸 말고 걷는 칸부터
+  }
+
+  /** 시트는 오른쪽을 보고 걷는다 → 왼쪽(dx < 0)으로 갈 때만 좌우 반전 */
+  private face(dx: number) {
+    this.body.scale.x = dx < 0 ? -Math.abs(this.body.scale.x) : Math.abs(this.body.scale.x)
   }
 
   /** 떠 있는 말풍선의 남은 시간을 줄이고 다 되면 내린다. 언제 말할지는 GuestLayer 가 정한다 (한 번에 2명까지) */
@@ -291,6 +366,15 @@ export class GuestSprite {
         this.bubble.hide()
       }
     }
+  }
+}
+
+/** 지금 자리 근처(가로 ±WANDER.x, 세로 ±WANDER.y)의 무작위 지점 (걷는 영역 안으로 잘라서) */
+export function randomTarget(from: { x: number; y: number }, area: WalkArea) {
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
+  return {
+    x: clamp(from.x + rand(-WANDER.x, WANDER.x), area.left, area.right),
+    y: clamp(from.y + rand(-WANDER.y, WANDER.y), area.top, area.bottom),
   }
 }
 

@@ -2,12 +2,14 @@ import type { Application, Container } from 'pixi.js'
 
 /**
  * 손가락 드래그 / 마우스 휠로 world 를 위아래로 움직인다.
- * 나중에 캐릭터 드래그를 넣을 때는 캐릭터를 잡은 경우 이 스크롤이 동작하지 않게 막아야 한다.
+ * @param isHoldingGuest 하객을 잡고 있으면 true — 그 손가락으로는 스크롤하지 않는다 (하객 끌기).
+ *   PixiJS 가 캔버스의 pointerdown 을 이 함수보다 먼저 받아(앱을 만들 때 먼저 등록) 하객을 눌렀는지 이미 알고 있다
  */
 export function enableVerticalScroll(
   app: Application,
   world: Container,
   getContentHeight: () => number,
+  isHoldingGuest: () => boolean = () => false,
 ) {
   const canvas = app.canvas
   let dragStartY: number | null = null
@@ -48,6 +50,7 @@ export function enableVerticalScroll(
 
   canvas.addEventListener('pointerdown', (e) => {
     stopAnimation()
+    if (isHoldingGuest()) return
     dragStartY = e.clientY
     worldStartY = world.y
     canvas.setPointerCapture(e.pointerId)
@@ -75,5 +78,12 @@ export function enableVerticalScroll(
     refresh: () => scrollTo(world.y),
     /** 맨 위로 부드럽게 ("맨 위로" 버튼) */
     toTop: () => animateTo(0),
+    /** 화면 px 만큼 바로 스크롤 (하객을 끌다가 화면 가장자리에 닿았을 때). 양수면 아래쪽 정원이 보인다 */
+    by: (dy: number) => {
+      stopAnimation()
+      scrollTo(world.y - dy)
+    },
+    /** world 안의 y(화면 px)가 화면 가운데에 오게 부드럽게 (방명록 목록에서 하객 찾아가기) */
+    centerOn: (y: number) => animateTo(app.screen.height / 2 - y),
   }
 }
