@@ -346,11 +346,13 @@ body {
   background-repeat: no-repeat;
 }
 
+/* 도트 하트 13x12 칸을 3배로 (39x36). 최근접 확대라 칸이 또렷한 네모로 보인다 */
 .intro-heart {
   position: absolute;
   top: -40px;
   left: 50%;
-  width: 38px;
+  width: 39px;
+  image-rendering: pixelated;
   translate: -50% 0;
   animation: heart-bounce 1.2s ease-in-out infinite;
 }

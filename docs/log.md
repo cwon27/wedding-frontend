@@ -6,8 +6,15 @@ type: Log
 
 <!-- 최신 날짜가 위. 한 줄에 무엇을, 어느 문서에, 근거가 무엇인지. -->
 
+## 2026-12-08
+
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 신랑·신부 새 그림체와 대기 애니메이션(신부 부케 향기, 신랑 손 흔들기), `idle.py` 로 만드는 방법. 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 사이트 아이콘(파비콘 4종, 하객·관리자)도 같은 도트 하트로. 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 10장 — 입장 화면 하트를 13x12 도트 그림으로 (`tools/heart/make_heart.py`, 3배 최근접). 근거: 사용자 요청.
+
 ## 2026-12-07
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·10장 — 실패 이유 `ai_unavailable`(다시 시도 가능, 횟수 안 깎임) 안내, 관리자 현황 AI 경고 카드. 근거: 개발 중 실제 크레딧 소진.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·10장 — "맨 위로" 버튼(화면 절반 넘게 내려가면 하단 버튼 위 오른쪽에 스르륵, 누르면 부드럽게 맨 위로). 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 떨어지는 연출은 보는 동안 새로 온 하객만(원래 있던 하객은 제자리 페이드인), 신랑·신부 가림을 몸(`top`)과 말풍선(`talkTop`, 그 띠에선 말 안 함)으로 나눠 맨 위 그림에 하객이 더 서게. 근거: 사용자 요청, 실제 확인.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 하객이 올라올 수 있는 위쪽 끝을 신랑·신부 이름표 + 가장 긴 말풍선 + 하객 키 아래로 (`guestTop`). 근거: 사용자 지적(하객이 신부 이름표를 가림).

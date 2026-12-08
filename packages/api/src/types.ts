@@ -56,8 +56,9 @@ export interface MyCharacter {
  * 실패 이유 (백엔드 FailureReason 과 같음)
  * - photo_rejected: AI 가 사진을 거절. 다른 사진이 필요하다
  * - service_error : 시간 초과, AI 서버 오류 등. 같은 사진으로 다시 시도할 수 있다
+ * - ai_unavailable: AI 를 지금 쓸 수 없다 (크레딧 소진, API 키 문제). 하객 잘못이 아니라 다시 만들기 횟수를 깎지 않고, 다 썼어도 다시 시도할 수 있다
  */
-export type FailureReason = 'photo_rejected' | 'service_error'
+export type FailureReason = 'photo_rejected' | 'service_error' | 'ai_unavailable'
 
 /** 계좌 하나 (예식 정보 "마음 전하실 곳") */
 export interface Account {
@@ -132,4 +133,6 @@ export interface AdminStatus {
   maxCharacters: number
   galleryCount: number
   maxGalleryPhotos: number
+  /** AI 를 쓸 수 없는 상태(크레딧 소진, API 키 문제)면 안내 문구와 처음 알게 된 시각, 아니면 null. 생성이 한 번 성공하면 사라진다 */
+  aiProblem: { message: string; since: string } | null
 }

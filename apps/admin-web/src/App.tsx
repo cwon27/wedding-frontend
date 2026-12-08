@@ -159,6 +159,17 @@ function StatusPage({ api, onUnauthorized }: { api: AdminClient; onUnauthorized:
   return (
     <>
       <PageHead title="현황" />
+      {status.aiProblem && (
+        // AI 를 쓸 수 없는 상태 (크레딧 소진, API 키 문제): 그동안 하객이 캐릭터를 못 만든다. 생성이 한 번 성공하면 사라진다
+        <section className="card card-alert" role="alert">
+          <h3 className="card-title">AI 를 쓸 수 없어요</h3>
+          <p>{status.aiProblem.message}</p>
+          <p className="hint">
+            {new Date(status.aiProblem.since).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}부터. 그동안 실패한 하객은 다시 만들기 횟수가
+            줄지 않아요. 해결한 뒤 하객이 다시 시도하면 돼요.
+          </p>
+        </section>
+      )}
       <section className="card">
         <h3 className="card-title">하객 캐릭터</h3>
         <p className="stat-number">

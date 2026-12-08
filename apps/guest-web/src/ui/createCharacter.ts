@@ -392,6 +392,8 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
    */
   function renderFailed(current: MyCharacter) {
     const rejected = current.failureReason === 'photo_rejected'
+    // AI 를 지금 쓸 수 없다 (크레딧 소진 등): 하객 잘못이 아니라 서버가 횟수를 깎지 않고, 다 썼어도 다시 시도할 수 있다
+    const unavailable = current.failureReason === 'ai_unavailable'
     const spriteStage = current.imageUrl !== null // 후보를 이미 골랐으면 걷기 시트만 다시 만든다 (사진 필요 없음)
     const photoGone = !rejected && !spriteStage && !current.hasPhoto // 개인정보 보호로 사진이 지워져 새 사진이 필요
     const needPhoto = rejected || photoGone
@@ -403,13 +405,15 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
         { class: 'muted' },
         rejected
           ? '이 사진으로는 캐릭터를 만들 수 없었어요. 얼굴이 잘 보이는 다른 사진으로 다시 만들어 주세요.'
-          : photoGone
+          : unavailable && !photoGone
+            ? '지금은 캐릭터를 만들 수 없어요. 잠시 후 다시 시도해 주세요.'
+            : photoGone
             ? '잠시 문제가 생겼어요. 올렸던 사진은 개인정보 보호를 위해 지워졌어요. 사진을 다시 골라 주세요.'
             : '잠시 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
       ),
     ]
 
-    if (current.retriesLeft > 0) {
+    if (current.retriesLeft > 0 || unavailable) {
       let newPhoto: File | null = null
       const retry = h('button', { type: 'button', class: 'primary', disabled: needPhoto }, '')
       const updateLabel = () => {

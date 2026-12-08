@@ -201,6 +201,16 @@ button:disabled {
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px rgb(0 0 0 / 0.25);
 }
 
+/* AI 경고처럼 바로 처리해야 하는 알림 카드: 빨간 테두리 + 옅은 빨간 바탕 */
+.card-alert {
+  border: 1px solid var(--danger);
+  background: rgb(255 138 128 / 0.08);
+}
+
+.card-alert .card-title {
+  color: var(--danger);
+}
+
 .card-title {
   display: flex;
   align-items: center;
