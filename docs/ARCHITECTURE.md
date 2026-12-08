@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-08T10:30:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-08T11:00:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -126,7 +126,7 @@ void startApp()   // 입장 화면 → 정원
 
 `index.html` 의 `og:*` 메타 태그는 카카오톡 등으로 링크를 보냈을 때 보이는 미리보기(제목, 설명, `public/og.jpg`)다.
 미리보기 이미지는 `tools/og/make_og.py` 가 정원 상단 배경 단상에 신랑·신부 대기 그림 첫 칸을 세워 1200x630 으로 잘라 만든다 (배경·신랑신부 그림을 바꾸면 다시 돌린다).
-이미지를 바꾸면 `og:image` 주소의 `?v=` 숫자도 올린다 — 카카오톡은 이미지를 주소별로 오래 저장해서, 같은 주소면 예전 그림을 계속 보여 준다 (이미 보낸 링크는 카카오 개발자 사이트의 공유 디버거에서 캐시를 지워야 바뀐다).
+이미지를 바꾸면 `og:image` 주소의 `?v=` 숫자도 올린다 (지금 3: 2026-12-08 새 신랑·신부 그림으로 다시 만듦) — 카카오톡은 이미지를 주소별로 오래 저장해서, 같은 주소면 예전 그림을 계속 보여 준다 (이미 보낸 링크는 카카오 개발자 사이트의 공유 디버거에서 캐시를 지워야 바뀐다).
 
 ### app.ts: 실제 방명록 조립
 
