@@ -95,9 +95,12 @@ export function createApiClient(baseUrl = '') {
       return request<MyCharacter>('/api/characters', { method: 'POST', body: form })
     },
 
-    /** AI 작업 자리가 다 찼는지 (서버는 동시에 3개까지 만든다). 차 있으면 새 캐릭터 만들기를 받지 않는다 */
+    /**
+     * 지금 새로 만들 수 있는지. busy: AI 작업 자리가 다 참(서버는 동시에 3개까지 만든다),
+     * full: 하객 인원(200명)이 다 참. 둘 중 하나라도 참이면 새 캐릭터 만들기를 받지 않는다
+     */
     getCapacity() {
-      return request<{ busy: boolean }>('/api/characters/capacity')
+      return request<{ busy: boolean; full: boolean }>('/api/characters/capacity')
     },
 
     /** 이 기기에서 만든 캐릭터. 없으면 ApiError(code: NO_CHARACTER) */

@@ -12,6 +12,8 @@ import { showToast } from './toast'
 
 /** 서버의 AI 작업 자리가 다 찼을 때 만들기 창 대신 띄우는 안내 */
 const BUSY_MESSAGE = '다른 하객이 먼저 캐릭터를 만들고 있어요.\n잠시 후 다시 눌러 주세요!'
+/** 하객 인원(200명)이 다 찼을 때 만들기 창 대신 띄우는 안내 */
+const FULL_MESSAGE = '하객 자리가 모두 찼어요.\n더 이상 캐릭터를 만들 수 없어요.'
 
 /**
  * 사진 고르기 화면의 동의. 필수 두 개가 없으면 만들 수 없다 (서버도 한 번 더 확인).
@@ -43,7 +45,7 @@ const CONSENTS = [
 /**
  * 캐릭터 만들기 창. 순서:
  *   1. 사진 올리기
- *   2. 캐릭터 1장을 만드는 동안 "옷 갈아입는 중..." (예전엔 후보 4장 중에 골랐는데 1장으로 줄였다 — 고르는 단계 없음)
+ *   2. 캐릭터 1장을 만드는 동안 "캐릭터로 변신 중..." (예전엔 후보 4장 중에 골랐는데 1장으로 줄였다 — 고르는 단계 없음)
  *   3. 만들어진 캐릭터를 보며 이름과 축하 메시지 입력 → 생성
  *   4. 창이 닫히고, 캐릭터가 정원에 "입장 대기 중..." 으로 서 있다가 걷기가 준비되면 걸어 다닌다
  *
@@ -85,12 +87,17 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
         return
       }
     }
+    // 아직 캐릭터가 없는 하객만 묻는다 (이미 만들고 있거나 만든 하객은 진행 상황을 봐야 해서 그대로 연다)
     if (current === null) {
-      const busy = await api
+      const capacity = await api
         .getCapacity()
-        .then((c) => c.busy)
-        .catch(() => false) // 확인을 못 하면 막지 않는다 (사진을 보낼 때 서버가 한 번 더 막는다)
-      if (busy) {
+        .catch(() => ({ busy: false, full: false })) // 확인을 못 하면 막지 않는다 (사진을 보낼 때 서버가 한 번 더 막는다)
+      // 인원이 다 찼으면 기다려도 소용없어서 "잠시 후" 보다 먼저 본다
+      if (capacity.full) {
+        showToast(FULL_MESSAGE)
+        return
+      }
+      if (capacity.busy) {
         showToast(BUSY_MESSAGE)
         return
       }
@@ -286,12 +293,12 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
     )
   }
 
-  /** 2. 캐릭터를 만드는 중. 칸 하나에 "옷 갈아입는 중..." + 움직이는 막대 */
+  /** 2. 캐릭터를 만드는 중. 칸 하나에 "캐릭터로 변신 중..." + 움직이는 막대 */
   function renderMaking(current: MyCharacter) {
     const slot = h(
       'div',
       { class: 'candidates' },
-      h('div', { class: 'candidate loading' }, h('span', {}, '옷 갈아입는 중...'), h('span', { class: 'loading-bar' })),
+      h('div', { class: 'candidate loading' }, h('span', {}, '캐릭터로 변신 중...'), h('span', { class: 'loading-bar' })),
     )
     const position = current.queuePosition
     const note = position && position > 1 ? `앞에 ${position - 1}명이 기다리고 있어요` : '나를 닮은 캐릭터를 만들고 있어요'
@@ -444,7 +451,7 @@ export function createCharacterDialog(api: ApiClient, onChange: (me: MyCharacter
             close() // 걷기 시트만 다시 만든다: 정원에서 다시 "입장 대기 중..." 으로 기다린다
             onChange(me)
           } else {
-            show(me) // 캐릭터부터 다시: "옷 갈아입는 중..." 화면
+            show(me) // 캐릭터부터 다시: "캐릭터로 변신 중..." 화면
           }
           schedulePoll()
         } catch (err) {

@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-08T09:45:00Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-08T10:30:00Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -283,7 +283,7 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 ```ts
 function show(me: MyCharacter) {
   switch (me.status) {
-    case 'pending_candidates': renderMaking(me); break           // 칸 하나 "옷 갈아입는 중..."
+    case 'pending_candidates': renderMaking(me); break           // 칸 하나 "캐릭터로 변신 중..."
     case 'choosing':           renderInfo(후보 1장); break        // 만들어진 캐릭터 + 이름·대사 입력
     case 'pending_sprite':     renderEntering(me); break         // 창을 다시 열었을 때: "정원에 입장하는 중이에요"
     case 'complete':           renderDone(me); break
@@ -295,7 +295,7 @@ function show(me: MyCharacter) {
 | 단계 | 화면 | 서버 |
 |---|---|---|
 | 1 | 사진 고르기 주의사항(`photoTips`: 나 혼자, 되도록 전신, 얼굴이 잘 보이게, 흐리거나 어둡지 않게, 본인 사진만, 만 14세 미만은 보호자가 + "사진은 만든 직후 삭제") → 사진 고르기 → "이 사진으로 만들기" | `createCharacter({ photo })` |
-| 2 | "캐릭터 만드는 중": 칸 하나에 "옷 갈아입는 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` |
+| 2 | "캐릭터 만드는 중": 칸 하나에 "캐릭터로 변신 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` |
 | 3 | 다 되면(`choosing`) 바로 "캐릭터가 완성됐어요!": 그림, 이름, 대사, 생성 | 생성 → `choose(candidateId, name, dialogue)` (서버는 여전히 후보 목록으로 내려주고, 1장을 그대로 보낸다) |
 | 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
@@ -313,6 +313,7 @@ function show(me: MyCharacter) {
   정원에서는 이미 빠져 있다. 기기당 캐릭터가 1개라 새로 만들 수는 없다.
 - **자리가 다 차면 창을 열지 않는다**: 서버는 AI 작업을 동시에 3개까지 처리한다. 아직 캐릭터가 없는 하객이 버튼을 누르면 창을 띄우기 전에
   `getMyCharacter()` → (없으면) `getCapacity()` 를 묻고, `busy` 면 창 대신 두 줄 안내("다른 하객이 먼저 캐릭터를 만들고 있어요." / "잠시 후 다시 눌러 주세요!", `showToast` 가 줄바꿈 문자에서 줄을 바꾼다)만 띄운다.
+  **하객 인원(200명)이 다 찼으면**(`full`) 창 대신 "하객 자리가 모두 찼어요." / "더 이상 캐릭터를 만들 수 없어요." — 기다려도 소용없어서 `busy` 보다 먼저 본다 (하객 200명으로 확인).
   이미 만들고 있거나 만든 하객은 진행 상황을 봐야 해서 그대로 연다. 확인에 실패하면 막지 않는다 (사진을 보낼 때 서버가 `GENERATION_BUSY` 로 한 번 더 막는다).
   창을 먼저 띄우고 물으면 열렸다가 바로 닫혀서, 묻고 나서 띄운다.
 - **`resume()`**: 페이지를 열 때 한 번 내 캐릭터를 확인한다. "입장 대기 중" 에 새로고침해도 완성·실패를 계속 지켜본다.
@@ -398,7 +399,7 @@ python tools/background/make_background.py
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
 | 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 사진 화면 |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
-| 4 | 만들기 창 | "옷 갈아입는 중..." 칸 하나, 2초마다 `getMyCharacter()` |
+| 4 | 만들기 창 | "캐릭터로 변신 중..." 칸 하나, 2초마다 `getMyCharacter()` |
 | 5 | 만들기 창 | `choosing` → 만들어진 캐릭터를 보며 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
 | 6 | 정원 | 창이 닫히고 위에서 떨어져 꽃길 가운데에 "입장 대기 중..." (`pending_sprite`) |
 | 7 | `app.ts` | `complete` 가 되면 `onChange` 에서 `sync()` → 같은 자리에서 걷기 시작 + 말풍선 |
