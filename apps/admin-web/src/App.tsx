@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ApiError, COUPLE_DEFAULT_MESSAGES, createAdminClient, GUESTBOOK_INFO_MAX_LENGTH as MAX, type Account, type AdminClient, type AdminStatus, type Character, type GalleryPhoto, type GuestbookInfo } from '@wedding/api'
+import { ApiError, COUPLE_DEFAULT_MESSAGES, createAdminClient, GUESTBOOK_INFO_MAX_LENGTH as MAX, type Account, type AdminCharacter, type AdminClient, type AdminStatus, type Character, type GalleryPhoto, type GuestbookInfo, type SheetIssue } from '@wedding/api'
 
 import { Icon, type IconName } from './icons'
 
@@ -485,6 +485,13 @@ const STATUS_LABEL: Record<Character['status'], string> = {
   failed: '만들기 실패',
 }
 
+/** 걷는 그림 자동 검사에서 걸린 점 → 관리자에게 보여 줄 말 */
+const ISSUE_LABEL: Record<SheetIssue, string> = {
+  face_size: '얼굴 크기가 칸마다 달라요',
+  clothes_color: '옷 색이 정지 그림과 달라요',
+  holes: '몸에 구멍이 보여요',
+}
+
 /**
  * 하객 캐릭터 목록. 두 가지를 전환해 본다.
  * - 하객: 정원에 나오는 캐릭터. "삭제" 하면 정원과 방명록 목록에서 빠지고 삭제된 캐릭터로 옮겨 간다 (하객 화면은 10초 안에 반영)
@@ -493,8 +500,8 @@ const STATUS_LABEL: Record<Character['status'], string> = {
  */
 function CharactersPage({ api }: { api: AdminClient }) {
   const [view, setView] = useState<'guests' | 'deleted'>('guests')
-  const [guests, setGuests] = useState<Character[] | null>(null)
-  const [deleted, setDeleted] = useState<Character[] | null>(null)
+  const [guests, setGuests] = useState<AdminCharacter[] | null>(null)
+  const [deleted, setDeleted] = useState<AdminCharacter[] | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -511,7 +518,7 @@ function CharactersPage({ api }: { api: AdminClient }) {
 
   if (!guests || !deleted) return <p className="message">{message || '불러오는 중...'}</p>
 
-  const run = async (c: Character, action: () => Promise<void>, done: () => void) => {
+  const run = async (c: AdminCharacter, action: () => Promise<void>, done: () => void) => {
     setBusy(c.id)
     try {
       await action()
@@ -524,15 +531,15 @@ function CharactersPage({ api }: { api: AdminClient }) {
     }
   }
 
-  const nameOf = (c: Character) => c.name ?? '(이름 없음)'
-  const remove = (c: Character) => {
+  const nameOf = (c: AdminCharacter) => c.name ?? '(이름 없음)'
+  const remove = (c: AdminCharacter) => {
     if (!window.confirm(`"${nameOf(c)}" 캐릭터를 삭제할까요?\n정원과 방명록 목록에서 사라지고, '삭제된 캐릭터'로 옮겨져요.`)) return
     void run(c, () => api.deleteCharacter(c.id), () => {
       setGuests(guests.filter((x) => x.id !== c.id))
       setDeleted([...deleted, c].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
     })
   }
-  const removePermanently = (c: Character) => {
+  const removePermanently = (c: AdminCharacter) => {
     if (
       !window.confirm(
         `"${nameOf(c)}" 캐릭터를 완전히 지울까요?\n이름, 메시지, 그림이 모두 사라지고 되돌릴 수 없어요.\n이 하객은 캐릭터를 새로 만들 수 있게 돼요.`,
@@ -544,7 +551,7 @@ function CharactersPage({ api }: { api: AdminClient }) {
 
   const showingDeleted = view === 'deleted'
   const list = showingDeleted ? deleted : guests
-  const badgeClass = (c: Character) => (c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
+  const badgeClass = (c: AdminCharacter) => (c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
   const switchTo = (next: typeof view) => {
     setView(next)
     setMessage('')
@@ -578,8 +585,14 @@ function CharactersPage({ api }: { api: AdminClient }) {
               <div className="character-head">
                 <p className="character-name">{c.name ?? '(아직 이름 없음)'}</p>
                 {showingDeleted ? <span className="badge is-failed">삭제됨</span> : <span className={`badge ${badgeClass(c)}`}>{STATUS_LABEL[c.status]}</span>}
+                {c.portfolioConsent && <span className="badge is-portfolio">포트폴리오 동의</span>}
+                {c.spriteIssues.length > 0 && <span className="badge is-warning">확인 필요</span>}
               </div>
               {c.dialogue && <p className="character-message">{c.dialogue}</p>}
+              {c.spriteIssues.length > 0 && (
+                // 서버가 걷는 그림을 정지 그림과 비교해 찾은 것. 고치지는 않으니 정원에서 걷는 모습을 봐야 한다
+                <p className="character-issue">걷는 그림: {c.spriteIssues.map((i) => ISSUE_LABEL[i]).join(', ')}</p>
+              )}
               <div className="character-foot">
                 <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })}</p>
                 <button className="btn btn-danger" disabled={busy === c.id} onClick={() => (showingDeleted ? removePermanently(c) : remove(c))}>

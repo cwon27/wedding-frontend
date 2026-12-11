@@ -257,10 +257,12 @@ export class GuestSprite {
       this.bubblePending = false
       this.bubble.show(this.message(), size, bubbleZoom(size))
     }
-    this.bubble.tick(dtMs, BACKGROUND_SOURCE_WIDTH * scale) // 화면 폭 = 배경 폭 x 배율. 가장자리 하객의 말풍선은 안쪽으로 민다
 
     this.view.x = Math.round(this.x * scale)
     this.view.y = Math.round(this.y * scale)
+    // 자리를 옮긴 뒤에 부른다 (말풍선이 이번 프레임의 자리를 보고 밀어야 떨리지 않는다).
+    // 화면 폭 = 배경 폭 x 배율. 가장자리 하객의 말풍선은 안쪽으로 민다
+    this.bubble.tick(dtMs, BACKGROUND_SOURCE_WIDTH * scale)
     // 아래쪽 캐릭터가 위쪽 캐릭터를 가린다. 끌고 있는 하객은 맨 앞에
     this.view.zIndex = this.dragging ? Number.MAX_SAFE_INTEGER : this.view.y
   }

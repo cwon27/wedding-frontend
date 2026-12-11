@@ -127,6 +127,15 @@ export interface GalleryPhoto {
   url: string
 }
 
+/** 걷기 시트 자동 검사에서 걸린 점 (서버의 SheetIssue): 얼굴 크기가 다름 / 옷 색이 사라짐 / 몸에 구멍 */
+export type SheetIssue = 'face_size' | 'clothes_color' | 'holes'
+
+/** 관리자 화면의 하객 캐릭터. 하객용 목록에는 없는 값을 더 준다 */
+export interface AdminCharacter extends Character {
+  portfolioConsent: boolean // 포트폴리오 활용에 동의했는지
+  spriteIssues: SheetIssue[] // 비어 있지 않으면 "확인 필요"
+}
+
 /** 관리자 현황 */
 export interface AdminStatus {
   /** 하객 수 (삭제한 캐릭터는 빼고) */

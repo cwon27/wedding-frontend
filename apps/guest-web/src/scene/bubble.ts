@@ -168,7 +168,11 @@ export class SpeechBubble {
   /**
    * 캐릭터가 화면 가장자리에 있으면 몸통만 안쪽으로 민다. 말꼬리는 캐릭터 머리 위 그대로라 누가 말하는지 알 수 있다.
    * 말꼬리가 몸통의 계단 모서리 밖으로 나가지 않는 만큼만 민다 (캐릭터는 벽 안쪽만 걸어서 실제로는 늘 다 들어온다).
-   * 미는 거리는 그림 칸(PIXEL) 단위 — 반 칸이 생기면 도트가 뭉개진다
+   *
+   * 미는 거리는 화면 px 단위다 — 캐릭터가 1px 걸으면 정확히 1px 반대로 밀어 몸통이 가장자리에 가만히 있게.
+   * 예전에는 그림 칸(2px) 단위로 밀어서, 캐릭터가 1px 걸을 때마다 몸통이 1px 갔다가 2px 되돌아와 덜덜 떨렸다.
+   * 도트가 뭉개지지 않으려면 몸통의 "크기" 만 칸 단위면 된다 (위치는 정수 px 이면 또렷하다).
+   * 부르기 전에 이번 프레임의 캐릭터 위치를 먼저 넣어야 한다 — 한 프레임 늦은 위치로 밀면 그만큼 또 떨린다
    */
   private keepInside(screenWidth: number) {
     if (!this.body) return
@@ -178,8 +182,7 @@ export class SpeechBubble {
     if (left < BUBBLE_EDGE_MARGIN) shift = BUBBLE_EDGE_MARGIN - left
     else if (left + this.bodyWidth > screenWidth - BUBBLE_EDGE_MARGIN) shift = screenWidth - BUBBLE_EDGE_MARGIN - (left + this.bodyWidth)
     const corner = (SLICE + 1) * PIXEL // 모서리 칸 + 말꼬리 반 폭 여유
-    shift = Math.max(corner - this.bodyLeft - this.bodyWidth, Math.min(-this.bodyLeft - corner, shift))
-    shift = Math.round(shift / PIXEL) * PIXEL
+    shift = Math.round(Math.max(corner - this.bodyLeft - this.bodyWidth, Math.min(-this.bodyLeft - corner, shift)))
     if (shift !== this.shift) {
       this.shift = shift
       this.place()

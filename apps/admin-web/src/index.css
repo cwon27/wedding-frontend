@@ -646,6 +646,22 @@ button:disabled {
   color: var(--ok);
 }
 
+.badge.is-portfolio {
+  background: rgb(150 180 255 / 0.14);
+  color: #a9c1ff;
+}
+
+.badge.is-warning {
+  background: rgb(255 196 92 / 0.16);
+  color: #ffc45c;
+}
+
+.character-issue {
+  margin-top: 6px !important;
+  color: #ffc45c;
+  font-size: 13px;
+}
+
 .badge.is-failed {
   background: rgb(255 138 128 / 0.12);
   color: var(--danger);
