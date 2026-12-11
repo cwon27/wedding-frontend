@@ -129,6 +129,7 @@ export interface GalleryPhoto {
 
 /** 관리자 현황 */
 export interface AdminStatus {
+  /** 하객 수 (삭제한 캐릭터는 빼고) */
   characterCount: number
   maxCharacters: number
   galleryCount: number

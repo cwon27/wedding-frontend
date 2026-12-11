@@ -486,28 +486,36 @@ const STATUS_LABEL: Record<Character['status'], string> = {
 }
 
 /**
- * 하객 캐릭터 목록과 숨기기. 부적절한 이름·메시지나 같은 사람의 중복 캐릭터를 정원과 방명록 목록에서 뺀다.
- * 숨겨도 지워지지 않아서 "다시 보이기" 로 되돌릴 수 있다. 하객 화면은 10초 안에 반영된다.
+ * 하객 캐릭터 목록. 두 가지를 전환해 본다.
+ * - 하객: 정원에 나오는 캐릭터. "삭제" 하면 정원과 방명록 목록에서 빠지고 삭제된 캐릭터로 옮겨 간다 (하객 화면은 10초 안에 반영)
+ * - 삭제된 캐릭터: "완전 삭제" 하면 DB 기록과 그림 파일까지 사라진다. 되돌릴 수 없고, 그 하객은 새로 만들 수 있게 된다
  * 하객이 쓴 이름·메시지는 React 가 글자로만 넣는다 (HTML 로 해석하지 않음).
  */
 function CharactersPage({ api }: { api: AdminClient }) {
-  const [list, setList] = useState<Character[] | null>(null)
+  const [view, setView] = useState<'guests' | 'deleted'>('guests')
+  const [guests, setGuests] = useState<Character[] | null>(null)
+  const [deleted, setDeleted] = useState<Character[] | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
-    api.getCharacters().then(setList, (e) => setMessage(errorText(e)))
+    Promise.all([api.getCharacters(), api.getDeletedCharacters()]).then(
+      ([g, d]) => {
+        setGuests(g)
+        setDeleted(d)
+      },
+      (e) => setMessage(errorText(e)),
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /** 하객의 삭제 요청이나 부적절한 캐릭터에 쓴다. 정원·방명록 목록에서만 빠지고 내용은 남는다(복구 가능) */
-  const remove = async (c: Character) => {
-    if (!window.confirm(`"${c.name ?? '(이름 없음)'}" 캐릭터를 삭제할까요?
-정원과 방명록 목록에서 사라져요.`)) return
+  if (!guests || !deleted) return <p className="message">{message || '불러오는 중...'}</p>
+
+  const run = async (c: Character, action: () => Promise<void>, done: () => void) => {
     setBusy(c.id)
     try {
-      await api.deleteCharacter(c.id)
-      setList((prev) => prev?.filter((x) => x.id !== c.id) ?? null)
+      await action()
+      done()
       setMessage('')
     } catch (e) {
       setMessage(errorText(e))
@@ -516,17 +524,52 @@ function CharactersPage({ api }: { api: AdminClient }) {
     }
   }
 
-  if (!list) return <p className="message">{message || '불러오는 중...'}</p>
+  const nameOf = (c: Character) => c.name ?? '(이름 없음)'
+  const remove = (c: Character) => {
+    if (!window.confirm(`"${nameOf(c)}" 캐릭터를 삭제할까요?\n정원과 방명록 목록에서 사라지고, '삭제된 캐릭터'로 옮겨져요.`)) return
+    void run(c, () => api.deleteCharacter(c.id), () => {
+      setGuests(guests.filter((x) => x.id !== c.id))
+      setDeleted([...deleted, c].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+    })
+  }
+  const removePermanently = (c: Character) => {
+    if (
+      !window.confirm(
+        `"${nameOf(c)}" 캐릭터를 완전히 지울까요?\n이름, 메시지, 그림이 모두 사라지고 되돌릴 수 없어요.\n이 하객은 캐릭터를 새로 만들 수 있게 돼요.`,
+      )
+    )
+      return
+    void run(c, () => api.deleteCharacterPermanently(c.id), () => setDeleted(deleted.filter((x) => x.id !== c.id)))
+  }
+
+  const showingDeleted = view === 'deleted'
+  const list = showingDeleted ? deleted : guests
   const badgeClass = (c: Character) => (c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
+  const switchTo = (next: typeof view) => {
+    setView(next)
+    setMessage('')
+  }
 
   return (
     <>
       <PageHead
         title="하객 캐릭터"
-        desc={`${list.length}명 · 삭제하면 정원과 방명록 목록에서 사라져요. 내용은 남아 있어 나중에 복구할 수 있어요.`}
+        desc={
+          showingDeleted
+            ? '정원에는 안 나오지만 기록과 그림은 남아 있어요. 필요 없으면 완전 삭제로 비울 수 있어요.'
+            : '삭제하면 정원과 방명록 목록에서 사라지고, 삭제된 캐릭터로 옮겨져요.'
+        }
       />
+      <div className="segments" role="group" aria-label="목록 고르기">
+        <button className="segment" aria-pressed={!showingDeleted} onClick={() => switchTo('guests')}>
+          하객 {guests.length}
+        </button>
+        <button className="segment" aria-pressed={showingDeleted} onClick={() => switchTo('deleted')}>
+          삭제된 캐릭터 {deleted.length}
+        </button>
+      </div>
       {message && <p className="message is-error">{message}</p>}
-      {list.length === 0 && <p className="empty">아직 하객 캐릭터가 없어요.</p>}
+      {list.length === 0 && <p className="empty">{showingDeleted ? '삭제된 캐릭터가 없어요.' : '아직 하객 캐릭터가 없어요.'}</p>}
       <ul className="characters">
         {list.map((c) => (
           <li key={c.id} className="character">
@@ -534,14 +577,14 @@ function CharactersPage({ api }: { api: AdminClient }) {
             <div>
               <div className="character-head">
                 <p className="character-name">{c.name ?? '(아직 이름 없음)'}</p>
-                <span className={`badge ${badgeClass(c)}`}>{STATUS_LABEL[c.status]}</span>
+                {showingDeleted ? <span className="badge is-failed">삭제됨</span> : <span className={`badge ${badgeClass(c)}`}>{STATUS_LABEL[c.status]}</span>}
               </div>
               {c.dialogue && <p className="character-message">{c.dialogue}</p>}
               <div className="character-foot">
                 <p className="hint">{new Date(c.createdAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })}</p>
-                <button className="btn btn-danger" disabled={busy === c.id} onClick={() => remove(c)}>
+                <button className="btn btn-danger" disabled={busy === c.id} onClick={() => (showingDeleted ? removePermanently(c) : remove(c))}>
                   <Icon name="trash" />
-                  삭제
+                  {showingDeleted ? '완전 삭제' : '삭제'}
                 </button>
               </div>
             </div>

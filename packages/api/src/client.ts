@@ -164,6 +164,10 @@ export function createAdminClient(token: string, baseUrl = '') {
     getCharacters: () => request<Character[]>('/api/admin/characters'),
     /** 삭제: 정원·방명록 목록에서 뺀다 (하객 화면은 10초 안에 반영). 내용은 서버에 남아 복구할 수 있다 */
     deleteCharacter: (id: string) => request<void>(`/api/admin/characters/${id}`, { method: 'DELETE' }),
+    /** 삭제한 캐릭터만 (최신순) */
+    getDeletedCharacters: () => request<Character[]>('/api/admin/characters/deleted'),
+    /** 완전 삭제: DB 기록과 그림 파일까지. 먼저 삭제한 캐릭터만 되고 되돌릴 수 없다 */
+    deleteCharacterPermanently: (id: string) => request<void>(`/api/admin/characters/${id}/permanent`, { method: 'DELETE' }),
   }
 }
 
