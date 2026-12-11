@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-11T02:27:10Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-11T02:47:11Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -281,13 +281,13 @@ x += (dx / 거리) * 속도 * 경과시간       // 목적지 방향으로 조�
 
 ### ui/createCharacter.ts: 캐릭터 만들기 창
 
-사진 → 캐릭터 1장 → 이름·메시지 순서로 진행한다 (예전엔 후보 4장 중에 골랐는데 고르는 단계를 없앴다). 화면은 항상 서버의 내 캐릭터 상태로 고른다.
+사진 → 후보 2장 → 고르기 + 이름·메시지 순서로 진행한다 (4장 → 1장 → 2장, 2026-12-11). 화면은 항상 서버의 내 캐릭터 상태로 고른다.
 
 ```ts
 function show(me: MyCharacter) {
   switch (me.status) {
-    case 'pending_candidates': renderMaking(me); break           // 칸 하나 "캐릭터로 변신 중..."
-    case 'choosing':           renderInfo(후보 1장); break        // 만들어진 캐릭터 + 이름·대사 입력
+    case 'pending_candidates': renderMaking(me); break           // 칸 두 개 "캐릭터로 변신 중..."
+    case 'choosing':           renderInfo(후보들); break          // 캐릭터 고르기 + 이름·대사 입력
     case 'pending_sprite':     renderEntering(me); break         // 창을 다시 열었을 때: "정원에 입장하는 중이에요"
     case 'complete':           renderDone(me); break
     case 'failed':             renderFailed(me); break
@@ -298,11 +298,11 @@ function show(me: MyCharacter) {
 | 단계 | 화면 | 서버 |
 |---|---|---|
 | 1 | 사진 고르기 주의사항(`photoTips`: 나 혼자, 되도록 전신, 얼굴이 잘 보이게, 흐리거나 어둡지 않게, 본인 사진만, 만 14세 미만은 보호자가 + "사진은 만든 직후 삭제") → 사진 고르기 → "이 사진으로 만들기" | `createCharacter({ photo })` |
-| 2 | "캐릭터 만드는 중": 칸 하나에 "캐릭터로 변신 중..." + 움직이는 막대 | 2초마다 `getMyCharacter()` |
-| 3 | 다 되면(`choosing`) 바로 "캐릭터가 완성됐어요!": 그림, 이름, 대사, 생성 | 생성 → `choose(candidateId, name, dialogue)` (서버는 여전히 후보 목록으로 내려주고, 1장을 그대로 보낸다) |
+| 2 | "캐릭터 만드는 중": 칸 두 개에 "캐릭터로 변신 중..." + 움직이는 막대, 먼저 된 장부터 그림이 보인다 | 2초마다 `getMyCharacter()` |
+| 3 | 다 되면(`choosing`) "캐릭터가 완성됐어요!": 그림 2장 중 고르기(고른 칸은 노란 테두리), 이름, 대사, 생성. 미리 골라 두지 않고, 안 고르면 "마음에 드는 캐릭터를 골라 주세요." 나머지가 실패해 1장뿐이면 고르기 없이 그 그림 | 생성 → `choose(candidateId, name, dialogue)` |
 | 4 | 창이 닫히고 정원에 "입장 대기 중..." | 창이 닫혀 있어도 2초마다 확인 → 완성되면 정원 갱신, 실패하면 창을 열어 알림 |
 
-- 고를 것이 없어서 "뒤로" 버튼은 뺐다. 이름·메시지는 "생성" 을 눌렀을 때 저장된다.
+- 고르기와 입력이 한 화면이라 "뒤로" 버튼이 없다. 이름·메시지는 "생성" 을 눌렀을 때 저장된다.
 - **유효성 검사**: 버튼을 막아 두지 않고(왜 안 눌리는지 모른다) 눌렀을 때 검사해 무엇을 해야 하는지 알려 준다.
   사진이 없으면 "사진을 선택해 주세요." + 사진 칸 빨간 테두리. 이름(10자)·축하 메시지(50자)는 비었거나 길면 안내 + 그 칸 빨간 테두리 + 커서를 그 칸으로.
   입력 칸 오른쪽 아래에 글자 수(`3/10`), `maxlength` 로 더 못 쓰게 막지만 한글 조합 중에는 한 글자 넘게 들어갈 수 있어 길이도 다시 본다.
@@ -336,7 +336,7 @@ function show(me: MyCharacter) {
 `api.retry(photo?)` 는 사진이 없으면 빈 `FormData` 를 보낸다 (백엔드 `photo` 는 선택 파라미터).
 사진 고르기 칸은 사진 화면과 실패 화면이 같이 쓰도록 `photoPicker()` 로 뺐다.
 
-서버가 만드는 캐릭터는 1장이다. 비율(머리 크기)이 틀리면 서버가 알아서 한 번 다시 만들고, 하객은 결과만 받는다 (백엔드 8장).
+서버가 만드는 후보는 2장이다. 비율(머리 크기)이나 방향이 틀리면 서버가 알아서 한 번 다시 만들고, 하객은 결과만 받는다 (백엔드 8장).
 
 화면이 "몇 단계인지" 를 따로 기억하지 않고 항상 서버 상태로 다시 결정한다.
 그래서 창을 닫았다 열거나 새로고침해도 정확히 이어서 진행된다.
@@ -404,8 +404,8 @@ python tools/background/make_background.py
 | 1 | `main.ts` | 배경을 그리고 `getCharacters()` → 완성된 하객들이 걸어 다님 |
 | 2 | `createCharacter.ts` | "캐릭터 만들기" → `getMyCharacter()` → `NO_CHARACTER` → 사진 화면 |
 | 3 | `photo.ts` → `client.ts` | 사진 축소 후 `createCharacter()` (쿠키 자동 포함) |
-| 4 | 만들기 창 | "캐릭터로 변신 중..." 칸 하나, 2초마다 `getMyCharacter()` |
-| 5 | 만들기 창 | `choosing` → 만들어진 캐릭터를 보며 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
+| 4 | 만들기 창 | "캐릭터로 변신 중..." 칸 두 개, 2초마다 `getMyCharacter()` |
+| 5 | 만들기 창 | `choosing` → 두 장 중 하나를 고르고 이름·대사 → `choose()` (실패하면 `failed` → `retry()`) |
 | 6 | 정원 | 창이 닫히고 위에서 떨어져 꽃길 가운데에 "입장 대기 중..." (`pending_sprite`) |
 | 7 | `app.ts` | `complete` 가 되면 `onChange` 에서 `sync()` → 같은 자리에서 걷기 시작 + 말풍선 |
 | 8 | 다른 하객 화면 | 10초 안에 since 폴링으로 받아 정원에 등장 |

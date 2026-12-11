@@ -1057,11 +1057,16 @@ body {
 }
 
 .candidates {
-  /* 캐릭터 1장(예전엔 후보 4장 2열)을 만드는 동안 보이는 칸 하나 */
+  /* 후보 2장을 나란히 */
   display: grid;
-  grid-template-columns: minmax(0, 200px);
+  grid-template-columns: repeat(2, minmax(0, 180px));
+  gap: 10px;
   justify-content: center;
   margin: 12px 0;
+}
+
+.candidates.invalid .candidate {
+  border-color: var(--error);
 }
 
 .candidate {
@@ -1079,6 +1084,7 @@ body {
 
 .candidate img,
 .done-image {
+  display: block; /* 글자처럼 놓이면 아래에 3px 틈이 생긴다 */
   width: 100%;
   height: 100%;
   object-fit: contain;
