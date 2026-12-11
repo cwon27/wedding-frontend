@@ -42,7 +42,7 @@ export interface MyCharacter {
   name: string | null // 후보를 고를 때 입력한다
   dialogue: string | null
   status: CharacterStatus
-  candidates: Candidate[] // 만들어진 후보(최대 2장). 하나가 거절·실패하면 1장일 수 있다
+  candidates: Candidate[] // 다 만들면(choosing) 1개. 서버가 캐릭터를 1장만 만든다
   queuePosition: number | null // 대기 n번째, 생성 중이면 0
   imageUrl: string | null
   sprite: SpriteSheet | null
