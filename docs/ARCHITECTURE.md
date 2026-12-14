@@ -3,7 +3,7 @@ type: Reference
 title: 구조와 동작 설명 (프론트엔드)
 description: npm workspaces, 공유 API 패키지, PixiJS 하객 화면, 캐릭터 만들기 창, 배경 스크립트, 실행과 배포.
 status: stable
-generated: { by: claude-code/opus-5.5, at: 2026-12-11T07:25:03Z }
+generated: { by: claude-code/opus-5.5, at: 2026-12-14T08:11:11Z }
 sources:
   - { id: api-package, resource: ../packages/api/src/, title: 공유 API 타입과 호출 }
   - { id: guest-web, resource: ../apps/guest-web/src/, title: 하객 화면 }
@@ -467,6 +467,11 @@ npm run dev:admin   # http://localhost:5174
 ```
 
 브라우저 개발자 도구의 휴대폰 화면 모드로 보는 것을 추천한다.
+
+### CI (GitHub Actions)
+
+`.github/workflows/ci.yml` (2026-12-14): develop·main 에 push 하거나 PR 을 열면 우분투 + `.nvmrc` 의 Node 로 `npm ci` → `npm run build`(두 앱의 타입 검사와 빌드) → 관리자 화면 린트(`oxlint`).
+Vercel 은 main 에 push 되면 따로 빌드·배포하므로 CI 가 배포를 막지는 않는다 — main 에 합치기 전에 develop 의 CI 결과를 본다. 비밀 값은 쓰지 않는다.
 
 ### 배포 (Vercel)
 

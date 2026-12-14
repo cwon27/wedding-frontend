@@ -6,6 +6,10 @@ type: Log
 
 <!-- 최신 날짜가 위. 한 줄에 무엇을, 어느 문서에, 근거가 무엇인지. -->
 
+## 2026-12-14
+
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 8장 — GitHub Actions CI (push·PR 마다 빌드·타입 검사·관리자 린트). 근거: 사용자 요청.
+
 ## 2026-12-11
 
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 하객 화면에 "만드는 중" 탭. 근거: 사용자 요청.

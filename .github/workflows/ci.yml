@@ -1,0 +1,21 @@
+# 푸시·PR 마다 GitHub 서버에서 하객·관리자 화면을 빌드한다 (타입 검사 포함). 관리자 화면은 린트도 돌린다
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint -w admin-web

@@ -29,6 +29,7 @@ npm run build -w guest-web # 하객 화면만
 ```
 
 - 개발 서버는 Bash 가 아니라 `C:\wedding\.claude\launch.json` 의 설정(guest-web, admin-web)으로 띄운다.
+- **CI**: `.github/workflows/ci.yml` — develop·main 에 push 하거나 PR 을 열면 GitHub 서버가 `npm ci` → `npm run build`(두 앱 tsc + vite build) → 관리자 화면 `oxlint` 를 돌린다 (Node 는 `.nvmrc`).
 - **테스트 러너가 없다.** 자동 검사는 `tsc`(빌드에 포함)뿐이다. 화면 동작은 브라우저 미리보기로 직접 확인한다.
   순수 로직(좌표 계산, 상태 → 화면 선택 등)에 테스트가 필요해지면 Vitest 를 붙이고, 그때부터는 테스트를 먼저 쓴다.
 - `VITE_` 로 시작하는 환경변수만 빌드 결과에 들어간다. 비밀 값은 프론트 환경변수에 넣지 않는다 — 누구나 볼 수 있다.
