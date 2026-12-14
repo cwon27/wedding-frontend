@@ -127,8 +127,8 @@ export interface GalleryPhoto {
   url: string
 }
 
-/** 걷기 시트 자동 검사에서 걸린 점 (서버의 SheetIssue): 얼굴 크기가 다름 / 옷 색이 사라짐 / 몸에 구멍 */
-export type SheetIssue = 'face_size' | 'clothes_color' | 'holes'
+/** 걷기 시트 자동 검사에서 걸린 점 (서버의 SheetIssue): 얼굴 크기가 다름 / 옷 색이 사라짐 / 몸에 구멍 / 다리가 정한 포즈와 다름 */
+export type SheetIssue = 'face_size' | 'clothes_color' | 'holes' | 'leg_pose'
 
 /** 관리자 화면의 하객 캐릭터. 하객용 목록에는 없는 값을 더 준다 */
 export interface AdminCharacter extends Character {

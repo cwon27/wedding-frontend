@@ -8,6 +8,9 @@ type: Log
 
 ## 2026-12-11
 
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 하객 화면에 "만드는 중" 탭. 근거: 사용자 요청.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3장 — 정해진 하객은 신랑·신부 바로 아래 띠에서만 걷기(`FRONT_ROW_GUESTS`). 근거: 사용자 요청, 운영 하객 목록으로 로컬 화면에서 확인.
+* **Update**: [ARCHITECTURE](ARCHITECTURE.md) — 관리자 "확인 필요" 이유에 "다리 모양이 이상해요"(`leg_pose`) 추가. 근거: 백엔드 자동 검사 추가.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 3·4장 — 가장자리 말풍선 떨림 고침(42번 → 0번), 관리자 하객에 "포트폴리오 동의"·"확인 필요" 표시. 근거: 사용자 요청.
 * **Update**: [ARCHITECTURE](ARCHITECTURE.md) 4장 — 관리자 하객 화면에 "삭제된 캐릭터" 전환과 완전 삭제. 근거: 사용자 요청, 폰 크기 브라우저에서 확인.
 

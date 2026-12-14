@@ -490,16 +490,37 @@ const ISSUE_LABEL: Record<SheetIssue, string> = {
   face_size: '얼굴 크기가 칸마다 달라요',
   clothes_color: '옷 색이 정지 그림과 달라요',
   holes: '몸에 구멍이 보여요',
+  leg_pose: '다리 모양이 이상해요',
 }
 
 /**
- * 하객 캐릭터 목록. 두 가지를 전환해 본다.
- * - 하객: 정원에 나오는 캐릭터. "삭제" 하면 정원과 방명록 목록에서 빠지고 삭제된 캐릭터로 옮겨 간다 (하객 화면은 10초 안에 반영)
+ * 하객 캐릭터 목록. 세 가지를 전환해 본다.
+ * - 하객: 정원에 나오는 캐릭터(이름을 쓰고 입장 대기 중인 하객 포함). "삭제" 하면 정원과 방명록 목록에서 빠지고 삭제된 캐릭터로 옮겨 간다 (하객 화면은 10초 안에 반영)
+ * - 만드는 중: 아직 정원에 없는 캐릭터 — 그림을 만드는 중, 그림은 나왔는데 이름을 안 쓰고 나감, 만들기 실패
  * - 삭제된 캐릭터: "완전 삭제" 하면 DB 기록과 그림 파일까지 사라진다. 되돌릴 수 없고, 그 하객은 새로 만들 수 있게 된다
  * 하객이 쓴 이름·메시지는 React 가 글자로만 넣는다 (HTML 로 해석하지 않음).
  */
+type CharacterView = 'guests' | 'making' | 'deleted'
+
+const VIEW_TEXT: Record<CharacterView, { label: string; desc: string; empty: string }> = {
+  guests: { label: '하객', desc: '삭제하면 정원과 방명록 목록에서 사라지고, 삭제됨으로 옮겨져요.', empty: '아직 하객 캐릭터가 없어요.' },
+  making: {
+    label: '만드는 중',
+    desc: '아직 정원에 없는 캐릭터예요. 그림을 만드는 중이거나, 그림을 보고 이름을 아직 안 쓴 하객, 만들기에 실패한 하객이 나와요.',
+    empty: '만드는 중인 캐릭터가 없어요.',
+  },
+  deleted: {
+    label: '삭제됨',
+    desc: '정원에는 안 나오지만 기록과 그림은 남아 있어요. 필요 없으면 완전 삭제로 비울 수 있어요.',
+    empty: '삭제된 캐릭터가 없어요.',
+  },
+}
+
+/** 정원에 나오는 캐릭터인가 (하객 화면의 isVisible 과 같은 기준) */
+const inGarden = (c: AdminCharacter) => c.status === 'complete' || c.status === 'pending_sprite'
+
 function CharactersPage({ api }: { api: AdminClient }) {
-  const [view, setView] = useState<'guests' | 'deleted'>('guests')
+  const [view, setView] = useState<CharacterView>('guests')
   const [guests, setGuests] = useState<AdminCharacter[] | null>(null)
   const [deleted, setDeleted] = useState<AdminCharacter[] | null>(null)
   const [message, setMessage] = useState('')
@@ -533,7 +554,7 @@ function CharactersPage({ api }: { api: AdminClient }) {
 
   const nameOf = (c: AdminCharacter) => c.name ?? '(이름 없음)'
   const remove = (c: AdminCharacter) => {
-    if (!window.confirm(`"${nameOf(c)}" 캐릭터를 삭제할까요?\n정원과 방명록 목록에서 사라지고, '삭제된 캐릭터'로 옮겨져요.`)) return
+    if (!window.confirm(`"${nameOf(c)}" 캐릭터를 삭제할까요?\n정원과 방명록 목록에서 사라지고, '삭제됨'으로 옮겨져요.`)) return
     void run(c, () => api.deleteCharacter(c.id), () => {
       setGuests(guests.filter((x) => x.id !== c.id))
       setDeleted([...deleted, c].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
@@ -550,9 +571,14 @@ function CharactersPage({ api }: { api: AdminClient }) {
   }
 
   const showingDeleted = view === 'deleted'
-  const list = showingDeleted ? deleted : guests
+  const lists: Record<CharacterView, AdminCharacter[]> = {
+    guests: guests.filter(inGarden),
+    making: guests.filter((c) => !inGarden(c)),
+    deleted,
+  }
+  const list = lists[view]
   const badgeClass = (c: AdminCharacter) => (c.status === 'complete' ? 'is-complete' : c.status === 'failed' ? 'is-failed' : '')
-  const switchTo = (next: typeof view) => {
+  const switchTo = (next: CharacterView) => {
     setView(next)
     setMessage('')
   }
@@ -561,22 +587,17 @@ function CharactersPage({ api }: { api: AdminClient }) {
     <>
       <PageHead
         title="하객 캐릭터"
-        desc={
-          showingDeleted
-            ? '정원에는 안 나오지만 기록과 그림은 남아 있어요. 필요 없으면 완전 삭제로 비울 수 있어요.'
-            : '삭제하면 정원과 방명록 목록에서 사라지고, 삭제된 캐릭터로 옮겨져요.'
-        }
+        desc={VIEW_TEXT[view].desc}
       />
       <div className="segments" role="group" aria-label="목록 고르기">
-        <button className="segment" aria-pressed={!showingDeleted} onClick={() => switchTo('guests')}>
-          하객 {guests.length}
-        </button>
-        <button className="segment" aria-pressed={showingDeleted} onClick={() => switchTo('deleted')}>
-          삭제된 캐릭터 {deleted.length}
-        </button>
+        {(['guests', 'making', 'deleted'] as const).map((v) => (
+          <button key={v} className="segment" aria-pressed={view === v} onClick={() => switchTo(v)}>
+            {VIEW_TEXT[v].label} {lists[v].length}
+          </button>
+        ))}
       </div>
       {message && <p className="message is-error">{message}</p>}
-      {list.length === 0 && <p className="empty">{showingDeleted ? '삭제된 캐릭터가 없어요.' : '아직 하객 캐릭터가 없어요.'}</p>}
+      {list.length === 0 && <p className="empty">{VIEW_TEXT[view].empty}</p>}
       <ul className="characters">
         {list.map((c) => (
           <li key={c.id} className="character">

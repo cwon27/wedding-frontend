@@ -1,6 +1,6 @@
 import { Assets, Container, type Texture } from 'pixi.js'
 import type { Character } from '@wedding/api'
-import { FOCUS_HOLD_MS, GUEST_SPACING, GUEST_TALK, IMAGE_LOAD_CONCURRENCY, SPACING_CANDIDATES, WAITING_SPOT } from '../config'
+import { FOCUS_HOLD_MS, FRONT_ROW_GUESTS, GUEST_SPACING, GUEST_TALK, IMAGE_LOAD_CONCURRENCY, SPACING_CANDIDATES, WAITING_SPOT } from '../config'
 import { type Appear, GuestSprite, randomTarget, type WalkArea } from './guest'
 
 /**
@@ -122,11 +122,18 @@ export class GuestLayer {
     this.firstListApplied = true
   }
 
+  /** 이 하객이 다닐 수 있는 영역. 대부분은 정원 전체, FRONT_ROW_GUESTS 만 신랑·신부 바로 아래 띠 */
+  areaOf(id: string, area: WalkArea): WalkArea {
+    const row = FRONT_ROW_GUESTS[id]
+    if (!row) return area
+    return { ...area, bottom: Math.min(area.bottom, area.top + row.depth), talkTop: area.talkTop + row.talkGap }
+  }
+
   /** 새 하객의 자리를 정한다. 대기 중이면 꽃길 가운데, 그 외는 정원 아무 곳 */
   placeNewGuests() {
-    const area = this.area()
     for (const guest of this.guests.values()) {
       if (!Number.isNaN(guest.x)) continue
+      const area = this.areaOf(guest.data.id, this.area())
       if (guest.data.status !== 'complete') {
         guest.x = WAITING_SPOT.x + rand(-WAITING_SPOT.spreadX, WAITING_SPOT.spreadX)
         guest.y = WAITING_SPOT.y + rand(-WAITING_SPOT.spreadY, WAITING_SPOT.spreadY)
@@ -216,7 +223,7 @@ export class GuestLayer {
     for (const [id, guest] of this.guests) {
       if (Number.isNaN(guest.x)) continue
       if (guest.sprite) {
-        guest.sprite.tick(dtMs, area, scale, size, pickFor(guest))
+        guest.sprite.tick(dtMs, this.areaOf(id, area), scale, size, pickFor(guest))
         const { x, y } = guest.sprite.position
         guest.x = x
         guest.y = y

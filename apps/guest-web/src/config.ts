@@ -32,6 +32,15 @@ export const WALK_AREA = { left: 130, right: 895, top: 700, bottomMargin: 60 }
 export const CHARACTER_SIZE_RATIO = 0.17
 
 /**
+ * 신랑·신부 바로 아래에서만 다니는 특별한 하객 (캐릭터 id). 끌어도 이 띠 밖으로 나가지 않는다.
+ * - depth: 걷는 영역 맨 위부터 이만큼(배경 원본 px)이 그 하객의 구역. 다른 하객도 이 띠에 들어올 수 있다
+ * - talkGap: 메시지가 다른 하객의 상한(50자)보다 길어 말풍선이 더 높은 만큼, 이만큼 더 아래에서만 말한다 (신랑·신부를 가리지 않게)
+ */
+export const FRONT_ROW_GUESTS: Record<string, { depth: number; talkGap: number }> = {
+  '7e263038-b321-4a93-86c2-ab53af397da8': { depth: 420, talkGap: 90 }, // 김채원 (72자 메시지)
+}
+
+/**
  * 하객이 다음 목적지를 고르는 범위: 지금 자리에서 가로 ±x, 세로 ±y 안 (배경 원본 px, 걷는 영역 밖은 잘라 냄).
  * 세로 400px 은 폰 화면의 약 1/5, 걸어서 6초 남짓. 정원 전체에서 고르면 긴 정원에서 한 방향으로만 걸었다
  */

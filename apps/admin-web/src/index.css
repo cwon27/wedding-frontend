@@ -543,7 +543,7 @@ button:disabled {
 /* 하객 / 삭제된 캐릭터 전환 */
 .segments {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   margin-bottom: 12px;
   padding: 4px;

@@ -155,7 +155,7 @@ export async function startApp() {
   const followFinger = () => {
     if (!drag) return
     const s = scale()
-    drag.sprite.dragTo((drag.last.x + drag.offset.x) / s, (drag.last.y + drag.offset.y - world.y) / s, walkArea())
+    drag.sprite.dragTo((drag.last.x + drag.offset.x) / s, (drag.last.y + drag.offset.y - world.y) / s, guests.areaOf(drag.sprite.id, walkArea()))
   }
   const endDrag = (e: PointerEvent) => {
     if (drag?.active && !drag.sprite.view.destroyed) {
